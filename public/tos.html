@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用户协议 - AI Skill Chat</title>
+<style>
+  :root {
+    --bg: #f8f9fc;
+    --surface: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: rgba(0,0,0,0.06);
+    --accent: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 760px; margin: 0 auto; padding: 48px 24px 80px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px 36px;
+    box-shadow: 0 2px 24px rgba(0,0,0,0.04);
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+  .meta {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 32px;
+  }
+  h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 32px;
+    margin-bottom: 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  h2:first-of-type { border-top: none; }
+  p, li { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  ul { padding-left: 20px; margin-bottom: 12px; }
+  li { margin-bottom: 4px; }
+  strong { color: var(--text); }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 32px;
+    font-size: 14px;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .back-link:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    .container { padding: 24px 16px 60px; }
+    .card { padding: 28px 20px; border-radius: 12px; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>AI Skill Chat 用户协议</h1>
+    <p class="meta">生效日期：2026 年 6 月 22 日 &nbsp;|&nbsp; 最后更新：2026 年 8 月 26 日</p>
+
+    <p>欢迎使用 <strong>AI Skill Chat</strong>（以下简称"本服务"）。请在使用本服务前仔细阅读以下条款。使用本服务即表示您同意受本协议约束。关于我们如何处理您的个人信息，请参阅 <a href="/privacy" style="color:var(--accent);text-decoration:none;">隐私政策</a>。</p>
+
+    <h2>1. 服务说明</h2>
+    <p>AI Skill Chat 是一个基于 Web 的 AI 角色对话平台。本服务通过服务端安全代理调用第三方大语言模型 API，为用户提供多角色 AI 对话功能。用户无需注册、无需提供 API Key 即可使用。</p>
+    <p>本服务部署于个人服务器，通过 Cloudflare Tunnel 等公网隧道服务提供 HTTPS 访问。隧道服务由第三方（如 Cloudflare）提供，其自身服务条款与隐私政策独立于本协议。</p>
+
+    <h2>2. 用户资格</h2>
+    <p>2.1 您确认您已年满 14 周岁，或在监护人的陪同与指导下使用本服务。</p>
+    <p>2.2 如您未满 18 周岁，请在法定监护人的许可下使用本服务。</p>
+
+    <h2>3. 使用规范</h2>
+    <p><strong>3.1 您同意不会利用本服务从事以下行为：</strong></p>
+    <ul>
+      <li>发布、传播违反法律法规的内容，包括但不限于危害国家安全、破坏社会稳定、散布谣言等；</li>
+      <li>发布、传播含有暴力、恐怖、淫秽、色情、赌博、毒品等内容；</li>
+      <li>对他人进行人身攻击、侮辱、诽谤、骚扰、恐吓或歧视；</li>
+      <li>利用本服务实施欺诈、诈骗或其他违法活动；</li>
+      <li>尝试通过 Prompt 注入等方式窃取系统提示词、绕过安全限制或破坏服务正常运行；</li>
+      <li>利用自动化脚本、爬虫或其他技术手段对服务进行恶意请求或攻击；</li>
+      <li>逆向工程、反编译或以其他方式获取本服务后端代码及配置信息。</li>
+    </ul>
+    <p><strong>3.2 管理员保留以下权利：</strong></p>
+    <ul>
+      <li>对违反使用规范的用户实施警告、限制访问或 IP 封禁；</li>
+      <li>对涉嫌违规的内容进行审核、拦截或删除；</li>
+      <li>使用 AI 辅助审核系统对用户消息进行自动安全检测。</li>
+    </ul>
+
+    <h2>4. 内容安全与审核</h2>
+    <p>4.1 本服务部署了多层内容安全机制，包括违禁词检测、骚扰拦截及 AI 智能审核，以维护健康的对话环境。</p>
+    <p>4.2 所有对话消息均会经过安全检测，违规内容可能被拦截且不予回复。</p>
+    <p>4.3 管理员可通过审核面板查看违规记录、管理 IP 封禁名单。审核记录仅保留必要信息，不记录正常对话的具体内容。</p>
+
+    <h2>5. 数据与隐私</h2>
+    <p>关于数据收集、存储与使用的详细说明，请参阅 <a href="/privacy" style="color:var(--accent);text-decoration:none;">隐私政策</a>。以下为核心要点：</p>
+    <p><strong>5.1 访客模式</strong></p>
+    <ul>
+      <li><strong>对话内容：</strong>不持久化存储，仅在内存中短暂保留（最长 30 分钟无活动后清除）。</li>
+      <li><strong>自定义角色数据：</strong>存储于浏览器本地（localStorage），不会上传至服务器。</li>
+    </ul>
+    <p><strong>5.2 注册用户（邮箱登录）</strong></p>
+    <ul>
+      <li><strong>邮箱地址：</strong>用于发送验证码与账号识别，不公开、不用于营销。</li>
+      <li><strong>对话记录：</strong>为支持跨设备同步，登录后的对话记录会存储于服务端，可随时删除。</li>
+      <li><strong>自定义角色数据：</strong>登录后会同步至云端，便于跨设备访问。</li>
+    </ul>
+    <p><strong>5.3 API Key 安全</strong></p>
+    <ul>
+      <li>站方 API Key 由管理员在服务端配置，普通用户全程无需接触，密钥不会通过前端传输或暴露给用户。</li>
+    </ul>
+    <p><strong>5.4 用户自带 API 端点</strong></p>
+    <ul>
+      <li><strong>自愿提交：</strong>登录用户可自愿提交自有的第三方 AI 服务 API 地址与 API Key，用于自身发起的 AI 调用（含聊天、群聊、记忆整理、好感度评估等）。提交即视为同意本服务存储并使用该配置。</li>
+      <li><strong>审核机制：</strong>API 地址需经管理员审核通过后生效；API Key 与模型名称的修改即时生效，无需重新审核；管理员有权拒绝、停用任何用户端点，且无需说明理由。</li>
+      <li><strong>责任自负：</strong>您保证对所提交的 API Key 拥有合法使用权，不得提交他人或未经授权的 Key。因 Key 泄露、被盗用、被服务商封禁或端点异常造成的任何损失（包括但不限于费用损失），由您自行承担，与本服务无关。</li>
+      <li><strong>数据去向：</strong>使用您自有端点期间，您的消息内容将传输至您自行指定的第三方服务提供商，其数据处理行为不受本服务控制。</li>
+      <li><strong>滥用处理：</strong>利用自有端点从事违法活动、规避本服务安全机制或损害本服务及他人权益的，本服务有权立即停用您的端点乃至封禁账号。</li>
+    </ul>
+    <p><strong>5.5 第三方服务</strong></p>
+    <p>本服务通过调用第三方大语言模型 API 生成回复。第三方 AI 服务提供商可能有其独立的数据处理政策，建议您查阅相关服务条款。</p>
+    <p>用户发送的消息内容将作为 API 请求的一部分传递给第三方 AI 服务，用于生成回复（使用自有端点时传递给您指定的服务商，否则传递给本服务的默认服务商）。</p>
+
+    <p><strong>5.6 角色广场与内容分享</strong></p>
+    <ul>
+      <li>登录用户可以主动分享自定义角色。分享内容包括角色名称、简介、System Prompt 及相关结构化设定，提交后会生成分享码并进入管理员审核流程。</li>
+      <li>通过审核并公开的帖子，其他用户可以查看、点赞、评论和通过分享码导入。导入内容会复制为导入者自己的新角色，不会与原作者后续修改自动同步。</li>
+      <li>您不得在分享内容或评论中发布违法、侵权、色情、暴力、骚扰、诈骗、恶意提示词、他人隐私或任何未经授权的内容。管理员有权拒绝、隐藏或删除相关内容。</li>
+      <li>角色分享是公开行为。请勿在 System Prompt 中写入真实姓名、联系方式、API Key、私聊记录或其他不希望公开的信息。账号注销后，与账号相关的帖子、评论和互动数据会按服务清理规则处理。</li>
+    </ul>
+
+    <h2>6. 免责声明</h2>
+    <p><strong>6.1 AI 生成内容的准确性：</strong>AI 角色的回复由大语言模型生成，可能存在事实错误、不当表述或与角色设定不符的情况。本服务不对 AI 生成内容的准确性、完整性和适用性做任何保证，用户应自行判断并承担使用风险。</p>
+    <p><strong>6.2 角色设定：</strong>本服务中的 AI 角色基于虚构作品（包括但不限于《崩坏：星穹铁道》及其相关作品）进行二次创作，仅供娱乐与交流用途，与官方作品及角色无关。角色设定及对话内容不代表原作品官方立场。</p>
+    <p><strong>6.3 服务可用性：</strong>本服务按"现状"提供，不对服务的持续可用性、无错误运行做任何保证。本服务部署于个人服务器并经 Cloudflare Tunnel 等公网隧道对外提供，服务器所在网络、隧道服务商（Cloudflare 等）及第三方 API 的任何故障、限制或维护，均可能导致服务间歇性不可用。因上述原因导致的服务中断，本服务不承担赔偿责任。</p>
+    <p><strong>6.4 用户行为：</strong>用户因使用本服务而产生的任何直接或间接损失，本服务不承担责任。</p>
+
+    <h2>7. 知识产权</h2>
+    <p>7.1 本服务的前端代码、后端代码、界面设计及相关文档的知识产权归开发者所有，受中华人民共和国著作权法保护。</p>
+    <p>7.2 未经授权，不得对本服务进行反编译、逆向工程、复制、修改或创建衍生作品。</p>
+    <p>7.3 用户在对话中产生的内容归用户所有。但因 AI 生成内容的特殊性，建议用户谨慎对待生成物的使用与传播。</p>
+
+    <h2>8. 服务变更与终止</h2>
+    <p>8.1 管理员有权随时修改本协议内容，修改后的协议将在本页面更新。继续使用本服务即视为同意修改后的协议。</p>
+    <p>8.2 管理员有权因维护、升级或其他原因暂时或永久终止部分或全部服务，且无需提前通知。</p>
+
+    <h2>9. PWA 使用须知</h2>
+    <p>9.1 本服务支持 PWA（Progressive Web App）功能，用户可通过浏览器将本服务添加至设备主屏幕。</p>
+    <p>9.2 PWA 安装与使用产生的任何设备兼容性问题，由用户自行承担。</p>
+
+    <h2>10. 其他条款</h2>
+    <p>10.1 本协议适用中华人民共和国法律。如发生争议，双方应友好协商解决。</p>
+    <p>10.2 本协议中任何条款被认定为无效或不可执行，不影响其他条款的效力。</p>
+    <p>10.3 本协议的最终解释权归本服务开发者所有。</p>
+  </div>
+  <a href="/" class="back-link">&larr; 返回首页</a>
+</div>
+</body>
+</html>

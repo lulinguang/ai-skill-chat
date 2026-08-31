@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>离线 - AI Skill Chat</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: #f8f9fc;
+    color: #1e293b;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f0f1a; color: #ffffff; }
+  }
+  .card {
+    text-align: center;
+    max-width: 360px;
+  }
+  .icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 24px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(56,189,248,0.1), rgba(125,211,252,0.05));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  @media (prefers-color-scheme: dark) {
+    .icon { background: rgba(56,189,248,0.08); border: 1px solid rgba(255,255,255,0.06); }
+  }
+  .icon svg { width: 28px; height: 28px; color: #38bdf8; }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #64748b;
+    margin-bottom: 24px;
+  }
+  @media (prefers-color-scheme: dark) {
+    p { color: rgba(255,255,255,0.45); }
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: 12px;
+    background: rgba(56,189,248,0.12);
+    color: #0284c7;
+    border: 1px solid rgba(56,189,248,0.2);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  @media (prefers-color-scheme: dark) {
+    button {
+      background: rgba(56,189,248,0.1);
+      color: #7dd3fc;
+      border-color: rgba(56,189,248,0.2);
+    }
+  }
+  button:hover { background: rgba(56,189,248,0.2); }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2a10 10 0 0 0-10 10 10 10 0 0 0 10 10 10 10 0 0 0 10-10 10 10 0 0 0-10-10z"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+  </div>
+  <h1>网络已断开</h1>
+  <p>抱歉，当前无法连接到服务器。请检查网络连接后重试。</p>
+  <button onclick="location.reload()">重新连接</button>
+</div>
+</body>
+</html>

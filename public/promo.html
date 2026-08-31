@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Skill Chat - 即开即用的 AI 角色对话平台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --brand-bg: #f8f9fc;
+  --brand-surface: #ffffff;
+  --brand-text: #1e293b;
+  --brand-muted: #64748b;
+  --brand-faint: #94a3b8;
+  --brand-border: rgba(0,0,0,0.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--brand-bg); color: var(--brand-text); font-family: 'Inter','PingFang SC','Microsoft YaHei',sans-serif; -webkit-font-smoothing: antialiased; }
+
+/* noise overlay */
+body::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:9999; opacity:0.015; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size:256px 256px; }
+
+/* floating orbs */
+@keyframes f1 { 0%,100% { transform:translate(0,0) scale(1); } 25% { transform:translate(30px,-40px) scale(1.05); } 50% { transform:translate(-20px,20px) scale(0.95); } 75% { transform:translate(40px,30px) scale(1.02); } }
+@keyframes f2 { 0%,100% { transform:translate(0,0) scale(1); } 33% { transform:translate(-50px,30px) scale(1.08); } 66% { transform:translate(30px,-50px) scale(0.92); } }
+@keyframes f3 { 0%,100% { transform:translate(0,0) scale(1); } 20% { transform:translate(40px,20px) scale(1.03); } 40% { transform:translate(-30px,-40px) scale(0.97); } 60% { transform:translate(20px,40px) scale(1.05); } 80% { transform:translate(-40px,-20px) scale(0.98); } }
+@keyframes f4 { 0%,100% { transform:translate(0,0) scale(1); } 30% { transform:translate(-25px,-35px) scale(1.06); } 60% { transform:translate(35px,25px) scale(0.94); } }
+.orb-1 { animation:f1 25s ease-in-out infinite; }
+.orb-2 { animation:f2 20s ease-in-out infinite; }
+.orb-3 { animation:f3 30s ease-in-out infinite; }
+.orb-4 { animation:f4 22s ease-in-out infinite; }
+
+/* hero title gradient */
+@keyframes ts { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+.hero-title { background:linear-gradient(135deg,#1a1a2e 0%,#2d1b69 25%,#1e293b 50%,#0f766e 75%,#1a1a2e 100%); background-size:200% 200%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:ts 12s ease-in-out infinite; }
+
+/* glow dot */
+@keyframes gp { 0%,100% { opacity:0.5; box-shadow:0 0 4px currentColor; } 50% { opacity:1; box-shadow:0 0 8px currentColor,0 0 16px currentColor; } }
+.glow-dot { animation:gp 2.5s ease-in-out infinite; }
+
+/* section divider */
+.section-divider { height:1px; border:none; margin:0 auto; max-width:640px; background:linear-gradient(90deg,transparent 0%,#ec4899 15%,#a855f7 30%,#6366f1 45%,#06b6d4 60%,#10b981 75%,#f59e0b 90%,transparent 100%); opacity:0.35; }
+
+/* CTA button */
+@keyframes gr { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+.cta-btn { background:linear-gradient(135deg,#f59e0b 0%,#f97316 40%,#fb7185 100%); color:#fff; position:relative; overflow:hidden; text-shadow:0 1px 2px rgba(0,0,0,0.15); display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+.cta-btn::before { content:''; position:absolute; inset:-3px; border-radius:inherit; background:linear-gradient(135deg,#f59e0b,#f97316,#fb7185,#a855f7,#f59e0b); background-size:300% 300%; z-index:-1; filter:blur(20px); opacity:0.5; animation:gr 8s ease-in-out infinite; }
+.cta-btn:hover { box-shadow:0 0 48px rgba(249,115,22,0.25),0 0 24px rgba(251,113,133,0.18); transform:translateY(-2px) scale(1.02); transition:all 0.3s ease; }
+
+/* feature cards */
+.feature-card { transition:all 0.3s ease; }
+.feature-card:hover { transform:translateY(-3px); }
+.feature-card.amber:hover { box-shadow:0 4px 32px rgba(245,158,11,0.15),0 1px 4px rgba(245,158,11,0.08); }
+.feature-card.sky:hover { box-shadow:0 4px 32px rgba(56,189,248,0.15),0 1px 4px rgba(56,189,248,0.08); }
+.feature-card.violet:hover { box-shadow:0 4px 32px rgba(139,92,246,0.15),0 1px 4px rgba(139,92,246,0.08); }
+
+/* character cards */
+.char-card { transition:all 0.3s ease; position:relative; overflow:hidden; }
+.char-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:12px 12px 0 0; }
+.char-card:hover { transform:translateY(-3px); }
+
+/* utility */
+.container { max-width:1120px; margin:0 auto; padding:0 24px; }
+.btn-tag { display:inline-flex; align-items:center; gap:6px; padding:6px 16px; border-radius:8px; font-size:14px; font-weight:500; background:var(--brand-surface); }
+
+/* footer rainbow border */
+.footer-border { height:2px; margin-bottom:32px; background:linear-gradient(90deg,transparent 0%,#ec4899 12%,#a855f7 28%,#6366f1 42%,#06b6d4 56%,#10b981 72%,#f59e0b 88%,transparent 100%); opacity:0.4; border-radius:1px; }
+
+@media (max-width:768px) {
+  .container { padding:0 16px; }
+  section { padding:48px 0 !important; }
+  .hero-enter { top:16px !important; right:16px !important; padding:9px 14px !important; font-size:13px !important; }
+  .features-grid { grid-template-columns:1fr !important; }
+  .chars-grid { grid-template-columns:1fr 1fr !important; }
+  .highlights-grid { grid-template-columns:1fr !important; }
+  .steps-grid { grid-template-columns:1fr !important; gap:32px !important; }
+  .footer-content { flex-direction:column !important; align-items:center !important; text-align:center !important; }
+}
+@media (max-width:480px) {
+  .chars-grid { grid-template-columns:1fr !important; }
+}
+</style>
+</head>
+<body>
+
+<main>
+  <!-- Hero -->
+  <section style="min-height:85vh; display:flex; align-items:center; justify-content:center; background:#fff; position:relative; overflow:hidden;">
+    <div class="orb-1" style="position:absolute; width:500px; height:500px; top:-8%; left:-5%; border-radius:50%; background:radial-gradient(circle,rgba(236,72,153,0.08) 0%,transparent 70%); filter:blur(80px); pointer-events:none;"></div>
+    <div class="orb-2" style="position:absolute; width:450px; height:450px; top:5%; right:-10%; border-radius:50%; background:radial-gradient(circle,rgba(6,182,212,0.07) 0%,transparent 70%); filter:blur(70px); pointer-events:none;"></div>
+    <div class="orb-3" style="position:absolute; width:400px; height:400px; bottom:0%; left:15%; border-radius:50%; background:radial-gradient(circle,rgba(168,85,247,0.06) 0%,transparent 70%); filter:blur(75px); pointer-events:none;"></div>
+    <div class="orb-4" style="position:absolute; width:350px; height:350px; top:25%; left:55%; border-radius:50%; background:radial-gradient(circle,rgba(245,158,11,0.06) 0%,transparent 70%); filter:blur(60px); pointer-events:none;"></div>
+    <div style="position:absolute; width:300px; height:300px; top:60%; right:10%; border-radius:50%; background:radial-gradient(circle,rgba(16,185,129,0.05) 0%,transparent 70%); filter:blur(60px); pointer-events:none; animation:f1 28s ease-in-out infinite;"></div>
+
+    <a href="/chat" onclick="return handleStart(event)" class="cta-btn hero-enter" style="position:absolute; z-index:20; top:24px; right:32px; padding:10px 18px; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; border:none;">进入聊天</a>
+
+    <div style="position:relative; z-index:10; text-align:center; max-width:720px; padding:0 24px;">
+      <h1 class="hero-title" style="font-family:'Playfair Display','Noto Serif SC',serif; font-size:clamp(48px,8vw,96px); font-weight:700; line-height:1.05; letter-spacing:-0.03em; word-break:keep-all;">AI Skill Chat</h1>
+      <p style="font-size:clamp(16px,2.4vw,22px); line-height:1.5; color:var(--brand-muted); margin-top:24px; max-width:560px; margin-left:auto; margin-right:auto;">即开即用的 AI 角色对话平台</p>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; margin-top:32px;">
+        <span class="btn-tag" style="color:#f59e0b; border:1px solid rgba(245,158,11,0.25); box-shadow:0 1px 8px rgba(245,158,11,0.06);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>安全代理</span>
+        <span class="btn-tag" style="color:#0ea5e9; border:1px solid rgba(14,165,233,0.22); box-shadow:0 1px 8px rgba(14,165,233,0.06);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>技能驱动</span>
+        <span class="btn-tag" style="color:#8b5cf6; border:1px solid rgba(139,92,246,0.22); box-shadow:0 1px 8px rgba(139,92,246,0.06);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>零门槛</span>
+      </div>
+    </div>
+    <div style="position:absolute; bottom:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent 0%,#ec4899 20%,#a855f7 40%,#06b6d4 60%,#10b981 80%,transparent 100%); opacity:0.3;"></div>
+  </section>
+
+  <hr class="section-divider">
+
+  <!-- Core Features -->
+  <section style="padding:80px 0; background:var(--brand-bg);">
+    <div class="container features-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:24px;">
+      <div class="feature-card amber" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #f59e0b; border-radius:12px; padding:24px; min-height:200px; box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <div style="width:56px; height:56px; border-radius:12px; background:#fffbeb; border:1.5px solid rgba(245,158,11,0.2); display:flex; align-items:center; justify-content:center; margin-bottom:20px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">安全代理</h3>
+        <p style="font-size:14px; line-height:1.7; color:var(--brand-muted);">管理员在服务端配置 API Key，访客全程无需接触密钥，安全无忧</p>
+      </div>
+      <div class="feature-card sky" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #0ea5e9; border-radius:12px; padding:24px; min-height:200px; box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <div style="width:56px; height:56px; border-radius:12px; background:#f0f9ff; border:1.5px solid rgba(14,165,233,0.2); display:flex; align-items:center; justify-content:center; margin-bottom:20px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">技能驱动</h3>
+        <p style="font-size:14px; line-height:1.7; color:var(--brand-muted);">多种 AI 角色技能可选，支持角色扮演与通用助手，一键切换上下文</p>
+      </div>
+      <div class="feature-card violet" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #8b5cf6; border-radius:12px; padding:24px; min-height:200px; box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+        <div style="width:56px; height:56px; border-radius:12px; background:#f5f3ff; border:1.5px solid rgba(139,92,246,0.2); display:flex; align-items:center; justify-content:center; margin-bottom:20px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">零门槛使用</h3>
+        <p style="font-size:14px; line-height:1.7; color:var(--brand-muted);">无需注册、无需 API Key，打开页面即可开始 AI 对话</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider">
+
+  <!-- Character Gallery -->
+  <section style="padding:80px 0; background:var(--brand-surface);">
+    <div class="container">
+      <div style="text-align:center; margin-bottom:56px;">
+        <h2 style="font-family:'Playfair Display','Noto Serif SC',serif; font-size:clamp(24px,3.5vw,36px); font-weight:600; line-height:1.2; color:var(--brand-text);">探索 AI 角色世界</h2>
+        <p style="font-size:16px; color:var(--brand-muted); margin-top:16px;">选择你喜欢的角色，开启沉浸式对话</p>
+      </div>
+
+      <div class="chars-grid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:24px;">
+        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04); --char-bg:linear-gradient(90deg,#ec4899,#f472b6); --char-glow:0 6px 32px rgba(236,72,153,0.18);">
+          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
+            <div style="width:48px; height:48px; border-radius:50%; background:#fdf2f8; border:1.5px solid rgba(236,72,153,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#ec4899;">昔涟</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#ec4899; color:#ec4899; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">温柔的守护者，承载记忆与爱的力量</p></div>
+          </div>
+        </div>
+        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
+          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
+            <div style="width:48px; height:48px; border-radius:50%; background:#faf5ff; border:1.5px solid rgba(168,85,247,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="1.5"><path d="M12 3c-1.2 0-2.4.6-3 1.7A3.6 3.6 0 0 0 4.6 9c-1 .6-1.7 1.8-1.5 3.1.2 1.5 1.5 2.6 3 2.8l5.6.8c.4.1.8.1 1.3.1.4 0 .8 0 1.3-.1l5.6-.8c1.5-.2 2.8-1.3 3-2.8.2-1.3-.5-2.5-1.5-3.1A3.6 3.6 0 0 0 15 4.7C14.4 3.6 13.2 3 12 3z"/></svg></div>
+            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#a855f7;">遐蝶</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#a855f7; color:#a855f7; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">暗夜中的孤蝶，翩跹于因果的闭环</p></div>
+          </div>
+        </div>
+        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
+          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
+            <div style="width:48px; height:48px; border-radius:50%; background:#fff7ed; border:1.5px solid rgba(249,115,22,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.5"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg></div>
+            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#f97316;">流萤</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#f97316; color:#f97316; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">燃烧与短寿中的自由意志追寻者</p></div>
+          </div>
+        </div>
+        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
+          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
+            <div style="width:48px; height:48px; border-radius:50%; background:#ecfeff; border:1.5px solid rgba(6,182,212,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div>
+            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#06b6d4;">三月七</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#06b6d4; color:#06b6d4; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">从六相冰中苏醒，不断收集新回忆</p></div>
+          </div>
+        </div>
+        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
+          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
+            <div style="width:48px; height:48px; border-radius:50%; background:#f5f3ff; border:1.5px solid rgba(139,92,246,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="1.5"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="M8 18v-1"/><path d="M16 18v-3"/></svg></div>
+            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#8b5cf6;">卡芙卡</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#8b5cf6; color:#8b5cf6; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">优雅从容地推动通往有价值未来的剧本</p></div>
+          </div>
+        </div>
+        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
+          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
+            <div style="width:48px; height:48px; border-radius:50%; background:#fffbeb; border:1.5px solid rgba(245,158,11,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg></div>
+            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#f59e0b;">星期日</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#f59e0b; color:#f59e0b; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">知更鸟的守护者，信念与秩序的化身</p></div>
+          </div>
+        </div>
+        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
+          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
+            <div style="width:48px; height:48px; border-radius:50%; background:#fefce8; border:1.5px solid rgba(251,191,36,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#d97706;">白厄</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#fbbf24; color:#fbbf24; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">负世之黄金裔，翁法罗斯救世主</p></div>
+          </div>
+        </div>
+        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
+          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
+            <div style="width:48px; height:48px; border-radius:50%; background:#ecfdf5; border:1.5px solid rgba(16,185,129,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#10b981;">丹恒</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#10b981; color:#10b981; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">星穹列车的护卫，持明后裔的蜕变</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider">
+
+  <!-- Feature Highlights -->
+  <section style="padding:80px 0; background:var(--brand-bg);">
+    <div class="container">
+      <div style="text-align:center; margin-bottom:56px;">
+        <h2 style="font-family:'Playfair Display','Noto Serif SC',serif; font-size:clamp(24px,3.5vw,36px); font-weight:600; color:var(--brand-text);">更多功能亮点</h2>
+        <p style="font-size:16px; color:var(--brand-muted); margin-top:16px;">从桌面到手机，从对话到安全，每个细节都为你打磨</p>
+      </div>
+      <div class="highlights-grid" style="display:grid; grid-template-columns:repeat(2,1fr); gap:24px;">
+        <div class="feature-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #ec4899; border-radius:12px; padding:24px; min-height:220px; box-shadow:0 4px 24px rgba(0,0,0,0.06); display:flex; gap:20px;">
+          <div style="width:56px; height:56px; border-radius:12px; background:#fdf2f8; border:1.5px solid rgba(236,72,153,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="1.5"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+          <div><h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">PWA 桌面应用</h3><p style="font-size:14px; line-height:1.7; color:var(--brand-muted); margin-bottom:12px;">支持手机浏览器"添加到桌面"，像原生 App 一样全屏使用。适配 iPhone 全面屏安全区域，刘海和灵动岛完美避让。</p><p style="font-size:12px; font-weight:500; color:#ec4899;">↓ 浏览器菜单 → 添加到主屏幕</p></div>
+        </div>
+        <div class="feature-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #06b6d4; border-radius:12px; padding:24px; min-height:220px; box-shadow:0 4px 24px rgba(0,0,0,0.06); display:flex; gap:20px;">
+          <div style="width:56px; height:56px; border-radius:12px; background:#ecfeff; border:1.5px solid rgba(6,182,212,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+          <div><h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">流式打字机输出</h3><p style="font-size:14px; line-height:1.7; color:var(--brand-muted); margin-bottom:12px;">AI 回复逐字呈现，实时可见，不再等待整段生成。支持 Markdown 渲染，代码块高亮，阅读体验流畅自然。</p><p style="font-size:12px; font-weight:500; color:#06b6d4;">⚡ SSE 实时流式传输</p></div>
+        </div>
+        <div class="feature-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #f59e0b; border-radius:12px; padding:24px; min-height:220px; box-shadow:0 4px 24px rgba(0,0,0,0.06); display:flex; gap:20px;">
+          <div style="width:56px; height:56px; border-radius:12px; background:#fffbeb; border:1.5px solid rgba(245,158,11,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></div>
+          <div><h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">自定义角色</h3><p style="font-size:14px; line-height:1.7; color:var(--brand-muted); margin-bottom:12px;">不满足于预设角色？创建你自己的 AI 角色，自定义名称、描述和 System Prompt，完全本地存储，隐私安全。</p><p style="font-size:12px; font-weight:500; color:#f59e0b;">↓ 侧边栏底部一键创建</p></div>
+        </div>
+        <div class="feature-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #10b981; border-radius:12px; padding:24px; min-height:220px; box-shadow:0 4px 24px rgba(0,0,0,0.06); display:flex; gap:20px;">
+          <div style="width:56px; height:56px; border-radius:12px; background:#ecfdf5; border:1.5px solid rgba(16,185,129,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
+          <div><h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">AI 智能审核</h3><p style="font-size:14px; line-height:1.7; color:var(--brand-muted); margin-bottom:12px;">多层内容安全防护：违禁词拦截、骚扰检测、AI 智能审核，支持可视化违规记录与 IP 自动封禁，防御 Prompt 注入。</p><p style="font-size:12px; font-weight:500; color:#10b981;">🛡️ 管理员后台可视化管控</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider">
+
+  <!-- How It Works -->
+  <section style="padding:80px 0; background:linear-gradient(180deg,#f8f9fc 0%,#f0f4ff 50%,#f8f9fc 100%);">
+    <div class="container" style="max-width:880px;">
+      <div style="text-align:center; margin-bottom:56px;">
+        <h2 style="font-family:'Playfair Display','Noto Serif SC',serif; font-size:clamp(24px,3.5vw,36px); font-weight:600; color:var(--brand-text);">如何开始</h2>
+      </div>
+      <div class="steps-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:40px;">
+        <div style="text-align:center;">
+          <div style="width:64px; height:64px; border-radius:50%; margin:0 auto 20px; background:linear-gradient(135deg,#f59e0b,#f97316); border:2px solid rgba(245,158,11,0.2); box-shadow:0 4px 24px rgba(245,158,11,0.2); display:flex; align-items:center; justify-content:center;"><span style="font-family:'Playfair Display',serif; font-size:24px; font-weight:700; color:#fff;">1</span></div>
+          <h3 style="font-size:17px; font-weight:600; color:var(--brand-text); margin-bottom:8px;">打开页面</h3><p style="font-size:14px; color:var(--brand-muted);">无需注册，直接访问</p>
+        </div>
+        <div style="text-align:center;">
+          <div style="width:64px; height:64px; border-radius:50%; margin:0 auto 20px; background:linear-gradient(135deg,#06b6d4,#38bdf8); border:2px solid rgba(6,182,212,0.2); box-shadow:0 4px 24px rgba(6,182,212,0.2); display:flex; align-items:center; justify-content:center;"><span style="font-family:'Playfair Display',serif; font-size:24px; font-weight:700; color:#fff;">2</span></div>
+          <h3 style="font-size:17px; font-weight:600; color:var(--brand-text); margin-bottom:8px;">选择角色</h3><p style="font-size:14px; color:var(--brand-muted);">从角色列表中挑选心仪的 AI 角色</p>
+        </div>
+        <div style="text-align:center;">
+          <div style="width:64px; height:64px; border-radius:50%; margin:0 auto 20px; background:linear-gradient(135deg,#8b5cf6,#a855f7); border:2px solid rgba(139,92,246,0.2); box-shadow:0 4px 24px rgba(139,92,246,0.2); display:flex; align-items:center; justify-content:center;"><span style="font-family:'Playfair Display',serif; font-size:24px; font-weight:700; color:#fff;">3</span></div>
+          <h3 style="font-size:17px; font-weight:600; color:var(--brand-text); margin-bottom:8px;">开始对话</h3><p style="font-size:14px; color:var(--brand-muted);">输入消息，享受沉浸式 AI 对话体验</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="section-divider">
+
+  <!-- CTA -->
+  <section style="padding:80px 0; background:var(--brand-surface); text-align:center; position:relative; overflow:hidden;">
+    <div style="position:absolute; inset:0; background:radial-gradient(ellipse 35% 45% at 35% 50%,rgba(236,72,153,0.04) 0%,transparent 70%),radial-gradient(ellipse 35% 45% at 65% 50%,rgba(6,182,212,0.04) 0%,transparent 70%),radial-gradient(ellipse 40% 50% at 50% 50%,rgba(245,158,11,0.05) 0%,transparent 70%); pointer-events:none;"></div>
+    <div style="position:relative; z-index:10; max-width:640px; margin:0 auto; padding:0 24px;">
+      <h2 style="font-family:'Playfair Display','Noto Serif SC',serif; font-size:clamp(24px,3.5vw,36px); font-weight:600; color:var(--brand-text); margin-bottom:32px;">开始你的 AI 对话之旅</h2>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px;">
+        <a href="/chat" onclick="return handleStart(event)" class="cta-btn" style="padding:16px 40px; border-radius:12px; font-size:17px; font-weight:600; letter-spacing:-0.01em; cursor:pointer; border:none;">立即体验</a>
+        <a href="/chat?login=1" onclick="return handleLogin(event)" style="padding:15px 32px; border-radius:12px; font-size:15px; font-weight:500; cursor:pointer; background:var(--brand-surface); color:var(--brand-text); border:1px solid var(--brand-border); text-decoration:none; display:inline-flex; align-items:center; gap:8px; transition:all 0.3s ease;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          登录 · 云端同步
+        </a>
+      </div>
+      <p style="font-size:13px; color:var(--brand-muted); margin-top:20px;">无需注册 · 无需 API Key · 完全免费</p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer style="padding:40px 0; background:var(--brand-bg);">
+    <div class="container">
+      <div class="footer-border"></div>
+      <div class="footer-content" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
+        <p style="font-size:13px; color:var(--brand-faint);">© 2026 EPK216. All Rights Reserved.</p>
+        <p style="font-size:13px; color:var(--brand-faint);">感谢<a href="https://ai.xilianai.com/" target="_blank" rel="noreferrer" style="color:inherit; text-decoration:underline; text-underline-offset:2px;">往昔项目组</a>提供 AI 技能包支持</p>
+        <div style="display:flex; align-items:center; gap:16px;">
+          <a href="/tos" style="font-size:13px; color:var(--brand-faint); text-decoration:none;">用户协议</a>
+          <a href="/privacy" style="font-size:13px; color:var(--brand-faint); text-decoration:none;">隐私政策</a>
+          <p style="font-size:13px; color:var(--brand-faint);">2026</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<div id="tos-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(4px); z-index:10000; align-items:center; justify-content:center; padding:24px;">
+  <div style="background:#fff; border-radius:16px; max-width:440px; width:100%; max-height:70vh; display:flex; flex-direction:column; box-shadow:0 24px 80px rgba(0,0,0,0.25);">
+    <div style="padding:24px 24px 16px; border-bottom:1px solid rgba(0,0,0,0.06);">
+      <h3 style="font-size:18px; font-weight:600; color:#1e293b; margin:0;">用户协议</h3>
+      <p style="font-size:13px; color:#64748b; margin:6px 0 0;">请阅读并同意用户协议后继续使用</p>
+    </div>
+    <div style="padding:16px 24px; overflow-y:auto; flex:1; font-size:13px; line-height:1.8; color:#64748b;">
+      <p>欢迎使用 AI Skill Chat。使用本服务即表示您同意以下条款：</p>
+      <p style="margin-top:8px;"><strong style="color:#1e293b;">· 内容规范：</strong>不发布违法、暴力、色情、骚扰等内容</p>
+      <p><strong style="color:#1e293b;">· 安全机制：</strong>消息经多层安全检测，违规将被拦截或封禁</p>
+      <p><strong style="color:#1e293b;">· 数据隐私：</strong>访客不存储，登录用户云端同步，详见隐私政策</p>
+      <p><strong style="color:#1e293b;">· 自有 API 端点：</strong>可选提交自有的 API 地址与 Key，Key 仅向管理员脱敏展示，端点需审核；使用期间消息将发送至你指定的服务商</p>
+      <p><strong style="color:#1e293b;">· 免责声明：</strong>AI 生成内容可能有误，仅供娱乐交流</p>
+      <p style="margin-top:8px;">继续使用即表示您已阅读并同意全部条款。</p>
+      <div style="display:flex; gap:20px; margin-top:8px;">
+        <a href="/tos" target="_blank" style="font-size:13px; color:#f59e0b;">查看完整用户协议 &rarr;</a>
+        <a href="/privacy" target="_blank" style="font-size:13px; color:#f59e0b;">查看隐私政策 &rarr;</a>
+      </div>
+    </div>
+    <div style="padding:16px 24px; border-top:1px solid rgba(0,0,0,0.06); display:flex; gap:10px;">
+      <button onclick="declineTos()" style="flex:1; padding:10px; border-radius:10px; border:1px solid rgba(0,0,0,0.08); background:#f8f9fc; color:#64748b; font-size:14px; cursor:pointer;">不同意</button>
+      <button onclick="acceptTos()" style="flex:1; padding:10px; border-radius:10px; border:none; background:linear-gradient(135deg,#f59e0b,#f97316); color:#fff; font-size:14px; font-weight:600; cursor:pointer;">同意并继续</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var overlay = document.getElementById('tos-overlay');
+  if (!overlay) return;
+  function show() { overlay.style.display = 'flex'; }
+  function hide() { overlay.style.display = 'none'; }
+
+  window.declineTos = function() {
+    hide();
+    alert('您需要同意用户协议才能使用本服务。');
+  };
+
+  var pendingHref = null;
+  window.acceptTos = function() {
+    try { localStorage.setItem('tos-accepted-v2', '1'); } catch(e) {}
+    hide();
+    if (pendingHref) {
+      window.location.href = pendingHref;
+    }
+  };
+
+  window.handleStart = function(e) {
+    try {
+      if (localStorage.getItem('tos-accepted-v2') === '1') return true;
+    } catch(ignore) {}
+    e.preventDefault();
+    pendingHref = '/chat';
+    show();
+    return false;
+  };
+
+  window.handleLogin = function(e) {
+    try {
+      if (localStorage.getItem('tos-accepted-v2') === '1') {
+        window.location.href = '/login';
+        return false;
+      }
+    } catch(ignore) {}
+    e.preventDefault();
+    pendingHref = '/login';
+    show();
+    return false;
+  };
+})();
+</script>
+
+</body>
+</html>

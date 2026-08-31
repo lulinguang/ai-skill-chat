@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>隐私政策 - AI Skill Chat</title>
+<style>
+  :root {
+    --bg: #f8f9fc;
+    --surface: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: rgba(0,0,0,0.06);
+    --accent: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 760px; margin: 0 auto; padding: 48px 24px 80px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px 36px;
+    box-shadow: 0 2px 24px rgba(0,0,0,0.04);
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+  .meta {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 32px;
+  }
+  h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 32px;
+    margin-bottom: 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  h2:first-of-type { border-top: none; }
+  p, li { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  ul { padding-left: 20px; margin-bottom: 12px; }
+  li { margin-bottom: 4px; }
+  strong { color: var(--text); }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 32px;
+    font-size: 14px;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .back-link:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    .container { padding: 24px 16px 60px; }
+    .card { padding: 28px 20px; border-radius: 12px; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>AI Skill Chat 隐私政策</h1>
+    <p class="meta">生效日期：2026 年 7 月 1 日 &nbsp;|&nbsp; 最后更新：2026 年 8 月 26 日</p>
+
+    <p>我们非常重视您的隐私。本政策说明 <strong>AI Skill Chat</strong>（以下简称"本服务"）在您使用过程中收集、存储和使用个人信息的方式。请仔细阅读本政策。</p>
+    <p><strong>本次更新（2026-08-26）</strong>：新增「用户自带 API 端点」功能的数据处理说明（您可提交自有的 API 地址与 Key 用于您发起的 AI 请求）；细化公网访问链路（本服务经由 Cloudflare Tunnel 提供 HTTPS 访问）的传输说明；修正此前关于数据加密存储的表述，使其与实际情况一致。</p>
+
+    <h2>1. 我们收集的信息</h2>
+    <p><strong>1.1 访客模式（未登录）</strong></p>
+    <ul>
+      <li><strong>对话内容：</strong>不存储。对话通过流式传输实时返回，会话仅在服务器内存中短暂保留（最长 30 分钟无活动后清除），不会写入磁盘。</li>
+      <li><strong>IP 地址：</strong>用于安全防护（违规检测、频率限制、IP 封禁），不关联个人身份，不单独导出。</li>
+      <li><strong>自定义角色数据：</strong>仅存储于您的浏览器本地（localStorage），不会上传至服务器。</li>
+    </ul>
+    <p><strong>1.2 注册用户（邮箱登录）</strong></p>
+    <ul>
+      <li><strong>邮箱地址：</strong>用于发送验证码、账号识别与跨设备同步。我们不会公开您的邮箱，也不会用于营销推送。</li>
+      <li><strong>对话记录：</strong>为支持跨设备同步与历史恢复，您与各 AI 角色的对话记录会存储于服务端本地数据库。记录包含消息内容、角色及时间戳。</li>
+      <li><strong>自定义角色数据：</strong>登录后，您的自定义角色（名称、描述、System Prompt）会同步至云端，便于跨设备访问。</li>
+      <li><strong>角色广场数据：</strong>您主动分享的角色名称、简介、角色设定和公开分享码会作为论坛帖子保存，并可能被其他用户查看、点赞、评论和导入；点赞、评论及导入记录与账号关联。</li>
+      <li><strong>登录凭证：</strong>登录成功后签发 JWT Token（有效期 30 天），仅用于接口鉴权，不含密码等敏感信息。Token 中含版本号字段，每次在新设备登录会递增版本号，使旧设备的 Token 自动失效（多设备互斥）。</li>
+    </ul>
+    <p><strong>1.2.1 用户自有 API 端点（可选）</strong></p>
+    <ul>
+      <li><strong>API 地址与模型名称：</strong>您可自愿提交自有的第三方 AI 服务 API 地址与模型名称，用于您发起的聊天、群聊及相关的记忆整理、好感度评估等 AI 调用。该配置需经管理员审核通过后生效。</li>
+      <li><strong>API Key：</strong>您提交的 API Key 存储于服务端本地数据库，仅用于向您指定的第三方 AI 服务发起请求。管理后台仅展示脱敏后的 Key（首尾各 4 位）；完整 Key 不会通过前端页面或管理 API 返回。修改 API Key 即时生效，无需重新审核。</li>
+      <li><strong>数据去向：</strong>使用您自有端点期间，您的消息内容将传输至您自行指定的第三方 AI 服务提供商（而非本服务的默认服务商），其数据处理受该提供商自己的隐私政策约束，请您在使用前自行查阅。</li>
+      <li><strong>自主性与责任：</strong>是否提交自有端点完全自愿；未提交或审核未通过时，本服务使用站方默认端点为您提供服务。您的 Key 与端点由您自行管理，因 Key 泄露、端点异常或服务商政策导致的损失由您自行承担。</li>
+    </ul>
+    <p><strong>1.3 我们绝不会收集的信息</strong></p>
+    <ul>
+      <li>您的真实姓名、手机号、身份证号等个人身份信息；</li>
+      <li>您的设备信息、位置信息、通讯录；</li>
+      <li>您的浏览历史、点击行为等追踪数据。</li>
+    </ul>
+
+    <h2>2. 信息的使用</h2>
+    <p>我们收集的信息仅用于以下目的：</p>
+    <ul>
+      <li><strong>提供核心服务：</strong>调用 AI 模型生成回复、维持对话上下文；</li>
+      <li><strong>跨设备同步：</strong>登录用户的对话与自定义角色在云端存储，便于换设备恢复；</li>
+      <li><strong>安全防护：</strong>检测违规内容、限制恶意请求、封禁违规 IP；</li>
+      <li><strong>服务运维：</strong>排查故障、统计用量（仅聚合数据，不涉及个人内容）。</li>
+    </ul>
+    <p>我们不会将您的对话内容用于训练 AI 模型、商业分析或出售给第三方。</p>
+
+    <h2>3. 信息的存储</h2>
+    <p><strong>3.1 存储位置：</strong>所有数据存储于本服务部署所在的服务器，采用本地数据库（SQLite）与配置文件方式持久化。</p>
+    <p><strong>3.2 存储期限：</strong></p>
+    <ul>
+      <li>访客的内存对话：30 分钟无活动后自动清除；</li>
+      <li>注册用户的云端对话与自定义角色：长期保留，直至您主动删除或注销账号；</li>
+      <li>角色广场帖子、评论和互动记录：在帖子被删除、账号注销或服务需要清理时删除；管理员可能因审核、违规处理或维护需要隐藏、删除相关内容。</li>
+      <li>验证码：5 分钟后自动过期删除；同一验证码累计错误 5 次也会立即作废删除；</li>
+      <li>IP 违规记录：仅保留必要的封禁依据，最长保留 30 天。</li>
+    </ul>
+    <p><strong>3.3 安全措施：</strong>本服务通过 HTTPS（TLS）加密传输、Helmet 安全响应头、请求频率限制、内容审核、管理操作鉴权等多层防护保护数据。需要说明的是：对话记录与 API Key 等数据以可读形式存储于服务器本地（未做加密存储），访问权限受服务器操作系统与部署环境控制。</p>
+
+    <h2>4. 信息的共享与披露</h2>
+    <p>4.1 我们不会向任何第三方出售、出租或交易您的个人信息。</p>
+    <p>4.2 您发送的消息内容会作为 API 请求的一部分传递给第三方大语言模型服务提供商（用于生成 AI 回复）。该传输是提供核心服务所必需的，第三方服务提供商有其独立的数据处理政策。若您已配置并通过审核使用自有 API 端点，您的消息将传输至您自行指定的服务提供商；未配置时则传输至本服务的默认服务商。</p>
+    <p>4.3 除以下情形外，我们不会披露您的信息：</p>
+    <ul>
+      <li>经您本人同意；</li>
+      <li>法律法规要求，或应有权机关依法定程序要求；</li>
+      <li>为保护本服务、其他用户或公众的合法权益所必需。</li>
+    </ul>
+
+    <h2>5. 您的权利</h2>
+    <p><strong>5.1 访问与同步：</strong>登录后您可随时查看各角色的云端对话记录，并在不同设备间同步。</p>
+    <p><strong>5.2 删除：</strong>您可在聊天界面主动清空某角色的对话历史，该操作会同步删除云端数据且不可恢复。</p>
+    <p><strong>5.3 退出登录：</strong>退出后前端 Token 清除，云端数据仍保留以便下次登录恢复。</p>
+    <p><strong>5.4 注销账号：</strong>您可在侧边栏自助发起账号注销，注销将永久删除账号信息、全部云端对话记录与自定义角色数据，操作不可恢复。为防误操作，需在确认弹窗中输入指定文字方可执行。</p>
+    <p><strong>5.5 多设备互斥：</strong>同一邮箱在新设备登录后，旧设备的登录态会自动失效，需重新登录。这是为账号安全设计的默认行为。</p>
+    <p><strong>5.6 拒绝登录：</strong>您可选择始终以访客模式使用，此时不会产生任何云端数据。</p>
+
+    <h2>6. Cookie 与本地存储</h2>
+    <p>6.1 本服务不使用追踪类 Cookie。</p>
+    <p>6.2 我们使用浏览器的 localStorage 存储以下数据：主题偏好、TOS 同意状态、登录 Token（仅登录后）、访客模式下的自定义角色。这些数据存储在您的设备本地，可随时通过浏览器设置清除。</p>
+
+    <h2>7. 第三方服务</h2>
+    <p>7.1 <strong>大语言模型 API：</strong>用于生成 AI 回复。您发送的消息内容会传输至该服务，传输与处理受其隐私政策约束。</p>
+    <p>7.2 <strong>QQ 邮箱 SMTP：</strong>仅用于发送登录验证码，不涉及邮箱内容读取。验证码邮件由本服务通过您配置的 SMTP 凭证发出。</p>
+    <p>7.3 <strong>Cloudflare Tunnel：</strong>本服务通过 Cloudflare Tunnel 提供 HTTPS 公网访问。您的浏览器与本服务之间的通信经 Cloudflare 边缘网络加密转发，Cloudflare 为建立和维护连接可能依其自身隐私政策（https://www.cloudflare.com/privacypolicy/）处理必要的网络连接信息（如访问时间、来源网络等传输元数据）。本服务不会通过该通道主动向 Cloudflare 提供您的账号密码、API Key 或聊天内容等额外资料。该隧道的稳定性受 Cloudflare 服务状况影响。</p>
+
+    <h2>8. 未成年人隐私</h2>
+    <p>8.1 本服务面向年满 14 周岁的用户。如您未满 18 周岁，请在监护人许可下使用。</p>
+    <p>8.2 我们不会故意收集未成年人的个人隐私信息。若发现未成年人在未获监护人同意的情况下登录并产生云端数据，可联系管理员删除。</p>
+
+    <h2>9. 政策变更</h2>
+    <p>9.1 我们可能不时更新本隐私政策，更新后将在本页面注明生效日期。</p>
+    <p>9.2 涉及重大变更（如新增数据用途）时，我们将在服务内显著位置提示。继续使用即视为同意更新后的政策。</p>
+
+    <h2>10. 联系与反馈</h2>
+    <p>如您对本政策有任何疑问、建议，或需要行使数据权利，可通过服务内反馈渠道联系管理员。</p>
+
+    <h2>11. 其他</h2>
+    <p>11.1 本政策适用中华人民共和国法律。</p>
+    <p>11.2 本政策与《用户协议》同时生效，如有冲突以本政策关于数据处理的部分为准。</p>
+    <p>11.3 本政策的最终解释权归本服务开发者所有。</p>
+  </div>
+  <a href="/" class="back-link">&larr; 返回首页</a>
+</div>
+</body>
+</html>

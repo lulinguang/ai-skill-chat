@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI Skill Chat 团队招募</title>
+<style>
+:root {
+  --bg: #0a0a14;
+  --surface: #12121f;
+  --card: #161626;
+  --text: #e0e0e8;
+  --muted: #8b8ba0;
+  --faint: #5a5a72;
+  --border: rgba(255,255,255,0.06);
+  --pink: #ec4899;
+  --purple: #a855f7;
+  --amber: #f59e0b;
+  --cyan: #06b6d4;
+  --green: #10b981;
+  --orange: #f97316;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Grain overlay */
+body::after {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:9999; opacity:0.02;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:256px 256px;
+}
+
+.container { max-width:680px; margin:0 auto; padding:0 20px; }
+
+/* Hero */
+.hero {
+  padding: 60px 0 40px; text-align:center; position:relative; overflow:hidden;
+}
+.hero::before {
+  content:''; position:absolute; top:-30%; left:50%; transform:translateX(-50%);
+  width:300px; height:300px; border-radius:50%;
+  background:radial-gradient(circle, rgba(236,72,153,0.1) 0%, transparent 70%);
+  pointer-events:none;
+}
+@keyframes shimmer {
+  0%,100% { background-position:0% 50%; }
+  50% { background-position:100% 50%; }
+}
+.hero h1 {
+  font-size:36px; font-weight:700; letter-spacing:-0.02em; line-height:1.2;
+  background:linear-gradient(135deg, var(--pink) 0%, var(--purple) 40%, var(--cyan) 70%, var(--green) 100%);
+  background-size:200% 200%;
+  -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:shimmer 8s ease-in-out infinite;
+}
+.hero p { color:var(--muted); font-size:15px; margin-top:14px; max-width:480px; margin-left:auto; margin-right:auto; }
+
+/* Section */
+.section { padding:32px 0; }
+.section-title {
+  font-size:20px; font-weight:600; color:var(--text);
+  display:flex; align-items:center; gap:10px; margin-bottom:20px;
+  padding-bottom:12px; border-bottom:1px solid var(--border);
+}
+.section-title .dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+/* Card */
+.card {
+  background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px;
+  margin-bottom:14px; transition:border-color 0.3s;
+}
+.card:hover { border-color:rgba(255,255,255,0.12); }
+.card h3 { font-size:16px; font-weight:600; margin-bottom:6px; display:flex; align-items:center; gap:8px; }
+.card h3 .icon { width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.card ul { list-style:none; padding:0; }
+.card li { font-size:13px; color:var(--muted); padding:3px 0; padding-left:14px; position:relative; }
+.card li::before { content:'·'; position:absolute; left:0; font-weight:bold; }
+.card li b { color:var(--text); }
+.card .tag-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.tag {
+  font-size:11px; padding:3px 8px; border-radius:6px;
+  background:rgba(255,255,255,0.04); color:var(--faint);
+}
+
+/* Perk cards with accent */
+.perk-card {
+  background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:14px;
+  position:relative; overflow:hidden;
+}
+.perk-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px; border-radius:14px 14px 0 0;
+}
+.perk-card.pink::before { background:linear-gradient(90deg, var(--pink), transparent); }
+.perk-card.purple::before { background:linear-gradient(90deg, var(--purple), transparent); }
+.perk-card.amber::before { background:linear-gradient(90deg, var(--amber), transparent); }
+.perk-card.cyan::before { background:linear-gradient(90deg, var(--cyan), transparent); }
+.perk-card.green::before { background:linear-gradient(90deg, var(--green), transparent); }
+.perk-card h3 { font-size:16px; font-weight:600; margin-bottom:8px; }
+.perk-card p, .perk-card li { font-size:13px; color:var(--muted); }
+.perk-card ul { list-style:none; padding:0; margin-top:6px; }
+.perk-card li { padding:2px 0; padding-left:14px; position:relative; }
+.perk-card li::before { content:'·'; position:absolute; left:0; font-weight:bold; }
+
+/* Highlight card for GPT-SoVITS */
+.highlight-box {
+  background:linear-gradient(135deg, rgba(168,85,247,0.08) 0%, rgba(236,72,153,0.05) 100%);
+  border:1px solid rgba(168,85,247,0.2); border-radius:14px; padding:22px;
+  margin-bottom:14px;
+}
+.highlight-box h3 { font-size:17px; font-weight:600; margin-bottom:10px; color:var(--purple); }
+.highlight-box p { font-size:13px; color:var(--muted); line-height:1.8; }
+.highlight-box .stats {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;
+}
+.highlight-box .stat {
+  text-align:center; padding:10px 6px;
+  background:rgba(255,255,255,0.03); border-radius:10px;
+}
+.highlight-box .stat strong { display:block; font-size:20px; color:var(--text); }
+.highlight-box .stat span { font-size:11px; color:var(--faint); }
+
+/* CTA */
+.cta { padding:40px 0 60px; text-align:center; }
+.cta p { color:var(--muted); font-size:14px; margin-top:10px; }
+.cta-btn {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:14px 36px; border-radius:12px;
+  background:linear-gradient(135deg, var(--amber), var(--orange));
+  color:#fff; font-size:16px; font-weight:600; text-decoration:none;
+  border:none; cursor:pointer;
+  box-shadow:0 4px 24px rgba(245,158,11,0.2);
+  transition:all 0.3s;
+}
+.cta-btn:active { transform:scale(0.97); }
+
+/* Footer */
+.footer { padding:24px 0; text-align:center; border-top:1px solid var(--border); }
+.footer p { font-size:12px; color:var(--faint); }
+
+/* Divider */
+hr {
+  border:none; height:1px; margin:0; max-width:200px; margin-left:auto; margin-right:auto;
+  background:linear-gradient(90deg, transparent, var(--pink), var(--purple), var(--cyan), transparent);
+  opacity:0.3;
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>AI Skill Chat</h1>
+  <p>我们正在把崩铁的角色"带进现实"——赋予每个角色记忆、情感、语气和声音。如果你也相信 AI 不止是工具，更是故事的载体，欢迎加入。</p>
+</div>
+
+<hr>
+
+<!-- ====== 我们在做什么 ====== -->
+<div class="section">
+  <div class="container">
+    <div class="section-title"><span class="dot" style="background:var(--pink)"></span>我们在做什么</div>
+    <div class="card">
+      <p style="font-size:14px; color:var(--muted); line-height:1.8;">
+        一个专注崩铁角色扮演的 AI 对话平台，已上线运行。<b style="color:var(--text)">8 个角色</b>（昔涟、遐蝶、流萤、三月七、卡芙卡、星期日、白厄、丹恒）各自拥有数百行的深度 system prompt，配合<b style="color:var(--text)">长期记忆系统、心情系统、好感度系统、AI 群聊</b>，让对话不再是"一问一答"，而是有延续性的沉浸体验。
+      </p>
+      <div class="tag-row">
+        <span class="tag">React + TypeScript</span>
+        <span class="tag">Express 后端</span>
+        <span class="tag">SQLite 持久化</span>
+        <span class="tag">SSE 流式输出</span>
+        <span class="tag">GPT-SoVITS 语音合成</span>
+        <span class="tag">腾讯云 TTS</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 我们在找谁 ====== -->
+<div class="section">
+  <div class="container">
+    <div class="section-title"><span class="dot" style="background:var(--cyan)"></span>我们在找谁</div>
+
+    <div class="card">
+      <h3><span class="icon" style="background:rgba(6,182,212,0.1);color:var(--cyan)">⬡</span>前端开发</h3>
+      <ul>
+        <li>熟悉 React 18+ 和 TypeScript</li>
+        <li>了解 Tailwind CSS，对 UI 细节有追求</li>
+        <li><b>加分：</b>PWA、SSE 流式渲染、移动端适配经验</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3><span class="icon" style="background:rgba(16,185,129,0.1);color:var(--green)">⬢</span>后端开发</h3>
+      <ul>
+        <li>熟悉 Express 或类似 Node.js 框架</li>
+        <li>了解 SQLite 或关系型数据库</li>
+        <li><b>加分：</b>LLM API 调用、流式输出、任务队列经验</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3><span class="icon" style="background:rgba(236,72,153,0.1);color:var(--pink)">✧</span>Prompt 工程 / 角色设计</h3>
+      <ul>
+        <li>深度了解《崩坏：星穹铁道》的角色设定和剧情</li>
+        <li>有角色扮演或写作经验，能把握角色语言风格</li>
+        <li><b>加分：</b>用过 LLM 做角色扮演，理解 system prompt 设计</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3><span class="icon" style="background:rgba(168,85,247,0.1);color:var(--purple)">♪</span>语音模型训练 / TTS</h3>
+      <ul>
+        <li>了解 GPT-SoVITS、VITS、CosyVoice 等语音克隆工具</li>
+        <li>有音频数据处理、模型训练经验</li>
+        <li><b>加分：</b>低配硬件（CPU/消费级显卡）上做过模型部署优化</li>
+        <li><b>加分：</b>熟悉腾讯云 TTS 复刻音色</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3><span class="icon" style="background:rgba(245,158,11,0.1);color:var(--amber)">☀</span>运营 / 社区</h3>
+      <ul>
+        <li>有社群运营或内容运营经验</li>
+        <li>熟悉二次元/崩铁社区生态</li>
+        <li><b>加分：</b>文案创作、活动策划经验</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 福利 ====== -->
+<div class="section">
+  <div class="container">
+    <div class="section-title"><span class="dot" style="background:var(--amber)"></span>福利</div>
+
+    <div class="perk-card amber">
+      <h3>🔑 免费 API Key，随便用</h3>
+      <p>团队项目的 API Key 对全体成员开放。你不用自己掏钱买 GPT-4 / Claude 的额度——我们提供的 Key 直接用于开发调试、角色测试和日常使用。相当于每月省下几百块的 AI 订阅费。</p>
+    </div>
+
+    <div class="highlight-box">
+      <h3>🎙️ GPT-SoVITS 本地语音合成 —— 我们的核心技术壁垒</h3>
+      <p>这是项目最硬核的部分之一。我们已经在本地用 GPT-SoVITS 完整跑通了角色语音克隆的全流程：素材采集 → 音频预处理（降噪、切分、标注）→ SoVITS 模型训练 → 推理部署。</p>
+      <p style="margin-top:8px;">在普通笔记本（i5 CPU、无独显）上完成训练，证明方案可复现、门槛可控。模型可以直接在本地 CPU 上做实时语音合成，不需要调用任何付费 API。与腾讯云 TTS 复刻音色互补：本地做高自由度调参，云端做稳定生产。</p>
+      <div class="stats">
+        <div class="stat"><strong>5</strong><span>已训练角色</span></div>
+        <div class="stat"><strong>CPU</strong><span>本地推理</span></div>
+        <div class="stat"><strong>0元</strong><span>合成成本</span></div>
+      </div>
+      <p style="margin-top:14px; font-size:13px;"><b style="color:var(--text)">加入后你能直接拿到：</b>训练好的模型权重、完整训练数据集、预处理脚本、参数调优记录、推理部署代码。不用从零踩坑——我们踩过的依赖地狱、C++ 编译器缺失、PyTorch 国内镜像配置、HuggingFace 下载被墙等等，全部有现成方案。</p>
+    </div>
+
+    <div class="perk-card cyan">
+      <h3>🕐 自由的时间调配</h3>
+      <p>远程协作、弹性时间。没有打卡，没有死线压迫。有本职工作、在上学、业余时间想做点有意思的东西——完全没问题。唯一的期望：认领了任务就按时做完，做不完提前说。</p>
+    </div>
+
+    <div class="perk-card green">
+      <h3>📋 实打实的项目经验</h3>
+      <p>这个项目不是 demo 也不是课程作业——它有真实用户、公网部署、完整的前后端架构、安全审核体系、数据持久化。你写的每一行代码都会上线被真实用户使用。</p>
+    </div>
+
+    <div class="perk-card purple">
+      <h3>🔓 技术自由度高</h3>
+      <p>你对某个模块有更好的方案？提出来，讨论通过就干。没有"祖传代码不能动"的包袱。项目还在快速迭代期，好的想法落地很快。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 须知 ====== -->
+<div class="section">
+  <div class="container">
+    <div class="card">
+      <p style="font-size:13px; color:var(--faint); text-align:center;">
+        项目目前是公益性质，暂<b style="color:var(--muted)">无现金报酬</b>。<br>
+        用爱发电，但很认真——代码质量、用户体验、安全性我们都在意。<br>
+        "llg + 同轨"联合出品，感谢往昔项目组的技能包支持。
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 联系方式 ====== -->
+<div class="cta">
+  <div class="container">
+    <a href="/chat" class="cta-btn">进入平台 → 提交反馈联系我</a>
+    <p>聊聊你想做什么方向、大概有多少时间——不需要正式简历，随便聊聊就行。</p>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="container">
+    <p>© 2026 EPK216. All Rights Reserved.</p>
+  </div>
+</div>
+
+</body>
+</html>

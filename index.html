@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#0f0f1a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <meta name="author" content="同轨，llg联合制作" />
+    <title>AI Skill Chat</title>
+    <style>
+      body { margin:0; background:#0f0f1a; }
+      .skeleton {
+        display: flex; align-items: center; justify-content: center;
+        height: 100vh; color: rgba(255,255,255,0.2);
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 14px; letter-spacing: 1px;
+      }
+      .skeleton-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+      .skeleton-dot { width: 40px; height: 40px; border-radius: 12px; background: rgba(77,162,255,0.08); animation: skel-pulse 1.5s ease-in-out infinite; }
+      @keyframes skel-pulse {
+        0%, 100% { opacity: 0.3; } 50% { opacity: 0.8; }
+      }
+    </style>
+  </head>
+  <body class="bg-surface-900 text-white font-body antialiased">
+    <div id="root">
+      <div class="skeleton">
+        <div class="skeleton-inner">
+          <div class="skeleton-dot"></div>
+          <span>加载中...</span>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' })
+            .then((reg) => console.log('SW registered:', reg.scope))
+            .catch((err) => console.error('SW registration failed:', err));
+        });
+      }
+    </script>
+  </body>
+</html>

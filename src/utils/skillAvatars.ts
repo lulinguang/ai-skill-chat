@@ -1,0 +1,15 @@
+export const skillAvatars: Record<string, string> = {
+  cyrene: '/avatars/cyrene.webp',
+  xiadie: '/avatars/xiadie.webp',
+  firefly: '/avatars/firefly.webp',
+  march7th: '/avatars/march7th.webp',
+  kafuka: '/avatars/kafuka.webp',
+  sunday: '/avatars/sunday.webp',
+  baie: '/avatars/baie.webp',
+  danheng: '/avatars/danheng.webp',
+  anaxa: '/avatars/anaxa.webp',
+  himeko: '/avatars/himeko.webp',
+  hyacine: '/avatars/hyacine.webp',
+  caesar: '/avatars/caesar.webp',
+  saber: '/avatars/saber.webp',
+}

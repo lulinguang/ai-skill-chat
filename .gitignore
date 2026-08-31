@@ -1,0 +1,43 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-release/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+.api-key.json
+.admin-password.json
+.admin-token-secret
+.moderation.json
+.moderation-api-key.json
+.prohibited-words.txt
+.tts-config.json
+*.key
+*.pem
+*.secret
+
+# Runtime data and databases
+data/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.pid
+
+# Logs and local diagnostics
+logs/
+*.log
+curl_*.txt
+
+# IDE and local tool state
+.trae/
+.workbuddy/
+.vscode/
+.idea/
+*.tsbuildinfo
+
+# OS files
+.DS_Store
+Thumbs.db
