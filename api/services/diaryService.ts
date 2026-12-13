@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import { aiService } from './aiService.js'
 import { addDiaryEntry, getDiaryEntries, getMood, getPrivacySettings, getUserConversation, type DiaryEntry } from './dataStore.js'
-import { formatLongTermMemories } from './memoryService.js'
+import { formatCommitments, formatLongTermMemories } from './memoryService.js'
 import { formatAffinityContext } from './affinityService.js'
 import { appendRoleIntegrity } from './rolePromptService.js'
 import { getApprovedUserEndpoint } from './userEndpointService.js'
@@ -37,7 +37,7 @@ export async function createDiaryEntry(userId: string, skillId: string, systemPr
   const mood = getMood(userId, skillId)
   const content = await aiService.chat(
     DIARY_PROMPT,
-    `${appendRoleIntegrity(systemPrompt)}${formatLongTermMemories(userId, skillId)}${formatAffinityContext(userId, skillId)}`,
+    `${appendRoleIntegrity(systemPrompt)}${formatLongTermMemories(userId, skillId)}${formatAffinityContext(userId, skillId)}${formatCommitments(userId, skillId)}`,
     [...history, { role: 'user', content: DIARY_PROMPT }],
     '',
     getApprovedUserEndpoint(userId) || undefined,

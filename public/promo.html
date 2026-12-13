@@ -1,359 +1,1019 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Skill Chat - 即开即用的 AI 角色对话平台</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI Skill Chat — 与喜欢的角色，说上几句真心话</title>
+<meta name="description" content="AI Skill Chat 是一个能和喜欢的角色说真心话的 AI 聊天站。角色卡、长期记忆、语音对话与角色广场，随时开始一段属于你的对话。">
+<meta name="keywords" content="AI聊天,AI角色扮演,虚拟角色对话,AI女友,星穹铁道,崩铁角色,AI Skill Chat">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="AI Skill Chat">
+<link rel="canonical" href="https://llgaichat.online/">
+<link rel="icon" href="/favicon.ico">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Skill Chat">
+<meta property="og:title" content="AI Skill Chat — 与喜欢的角色，说上几句真心话">
+<meta property="og:description" content="角色卡、长期记忆、语音对话与角色广场，和喜欢的角色聊上几句真心话。">
+<meta property="og:url" content="https://llgaichat.online/">
+<meta property="og:image" content="https://llgaichat.online/promo-bg.webp">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI Skill Chat — 与喜欢的角色，说上几句真心话">
+<meta name="twitter:description" content="角色卡、长期记忆、语音对话与角色广场。">
+<meta name="twitter:image" content="https://llgaichat.online/promo-bg.webp">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "AI Skill Chat",
+  "alternateName": "AI技能聊天",
+  "url": "https://llgaichat.online/",
+  "description": "与喜欢的角色说上几句真心话的 AI 聊天站，支持角色卡、长期记忆与语音对话。",
+  "inLanguage": "zh-CN"
+}
+</script>
+<link rel="stylesheet" href="/assets/fonts.css" />
 <style>
 :root {
-  --brand-bg: #f8f9fc;
-  --brand-surface: #ffffff;
-  --brand-text: #1e293b;
-  --brand-muted: #64748b;
-  --brand-faint: #94a3b8;
-  --brand-border: rgba(0,0,0,0.06);
+  --bg: #0b0d14;
+  --surface: rgba(17, 20, 30, 0.62);
+  --surface-strong: rgba(22, 26, 38, 0.84);
+  --surface-hover: rgba(28, 33, 48, 0.78);
+  --text: #eceef4;
+  --muted: #9ca3b4;
+  --faint: #687082;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --accent: #7da8ff;
+  --accent-soft: rgba(125, 168, 255, 0.14);
+  --rose: #e879a9;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--brand-bg); color: var(--brand-text); font-family: 'Inter','PingFang SC','Microsoft YaHei',sans-serif; -webkit-font-smoothing: antialiased; }
-
-/* noise overlay */
-body::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:9999; opacity:0.015; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size:256px 256px; }
-
-/* floating orbs */
-@keyframes f1 { 0%,100% { transform:translate(0,0) scale(1); } 25% { transform:translate(30px,-40px) scale(1.05); } 50% { transform:translate(-20px,20px) scale(0.95); } 75% { transform:translate(40px,30px) scale(1.02); } }
-@keyframes f2 { 0%,100% { transform:translate(0,0) scale(1); } 33% { transform:translate(-50px,30px) scale(1.08); } 66% { transform:translate(30px,-50px) scale(0.92); } }
-@keyframes f3 { 0%,100% { transform:translate(0,0) scale(1); } 20% { transform:translate(40px,20px) scale(1.03); } 40% { transform:translate(-30px,-40px) scale(0.97); } 60% { transform:translate(20px,40px) scale(1.05); } 80% { transform:translate(-40px,-20px) scale(0.98); } }
-@keyframes f4 { 0%,100% { transform:translate(0,0) scale(1); } 30% { transform:translate(-25px,-35px) scale(1.06); } 60% { transform:translate(35px,25px) scale(0.94); } }
-.orb-1 { animation:f1 25s ease-in-out infinite; }
-.orb-2 { animation:f2 20s ease-in-out infinite; }
-.orb-3 { animation:f3 30s ease-in-out infinite; }
-.orb-4 { animation:f4 22s ease-in-out infinite; }
-
-/* hero title gradient */
-@keyframes ts { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
-.hero-title { background:linear-gradient(135deg,#1a1a2e 0%,#2d1b69 25%,#1e293b 50%,#0f766e 75%,#1a1a2e 100%); background-size:200% 200%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:ts 12s ease-in-out infinite; }
-
-/* glow dot */
-@keyframes gp { 0%,100% { opacity:0.5; box-shadow:0 0 4px currentColor; } 50% { opacity:1; box-shadow:0 0 8px currentColor,0 0 16px currentColor; } }
-.glow-dot { animation:gp 2.5s ease-in-out infinite; }
-
-/* section divider */
-.section-divider { height:1px; border:none; margin:0 auto; max-width:640px; background:linear-gradient(90deg,transparent 0%,#ec4899 15%,#a855f7 30%,#6366f1 45%,#06b6d4 60%,#10b981 75%,#f59e0b 90%,transparent 100%); opacity:0.35; }
-
-/* CTA button */
-@keyframes gr { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
-.cta-btn { background:linear-gradient(135deg,#f59e0b 0%,#f97316 40%,#fb7185 100%); color:#fff; position:relative; overflow:hidden; text-shadow:0 1px 2px rgba(0,0,0,0.15); display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
-.cta-btn::before { content:''; position:absolute; inset:-3px; border-radius:inherit; background:linear-gradient(135deg,#f59e0b,#f97316,#fb7185,#a855f7,#f59e0b); background-size:300% 300%; z-index:-1; filter:blur(20px); opacity:0.5; animation:gr 8s ease-in-out infinite; }
-.cta-btn:hover { box-shadow:0 0 48px rgba(249,115,22,0.25),0 0 24px rgba(251,113,133,0.18); transform:translateY(-2px) scale(1.02); transition:all 0.3s ease; }
-
-/* feature cards */
-.feature-card { transition:all 0.3s ease; }
-.feature-card:hover { transform:translateY(-3px); }
-.feature-card.amber:hover { box-shadow:0 4px 32px rgba(245,158,11,0.15),0 1px 4px rgba(245,158,11,0.08); }
-.feature-card.sky:hover { box-shadow:0 4px 32px rgba(56,189,248,0.15),0 1px 4px rgba(56,189,248,0.08); }
-.feature-card.violet:hover { box-shadow:0 4px 32px rgba(139,92,246,0.15),0 1px 4px rgba(139,92,246,0.08); }
-
-/* character cards */
-.char-card { transition:all 0.3s ease; position:relative; overflow:hidden; }
-.char-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:12px 12px 0 0; }
-.char-card:hover { transform:translateY(-3px); }
-
-/* utility */
-.container { max-width:1120px; margin:0 auto; padding:0 24px; }
-.btn-tag { display:inline-flex; align-items:center; gap:6px; padding:6px 16px; border-radius:8px; font-size:14px; font-weight:500; background:var(--brand-surface); }
-
-/* footer rainbow border */
-.footer-border { height:2px; margin-bottom:32px; background:linear-gradient(90deg,transparent 0%,#ec4899 12%,#a855f7 28%,#6366f1 42%,#06b6d4 56%,#10b981 72%,#f59e0b 88%,transparent 100%); opacity:0.4; border-radius:1px; }
-
-@media (max-width:768px) {
-  .container { padding:0 16px; }
-  section { padding:48px 0 !important; }
-  .hero-enter { top:16px !important; right:16px !important; padding:9px 14px !important; font-size:13px !important; }
-  .features-grid { grid-template-columns:1fr !important; }
-  .chars-grid { grid-template-columns:1fr 1fr !important; }
-  .highlights-grid { grid-template-columns:1fr !important; }
-  .steps-grid { grid-template-columns:1fr !important; gap:32px !important; }
-  .footer-content { flex-direction:column !important; align-items:center !important; text-align:center !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  min-height: 100vh;
 }
-@media (max-width:480px) {
-  .chars-grid { grid-template-columns:1fr !important; }
+
+/* 背景层：保留角色虚化立绘，用更克制的暗部遮罩让画面透气 */
+.bg-photo {
+  position: fixed; inset: 0;
+  background-image: url('/promo-bg.webp');
+  background-size: cover;
+  background-position: 16% 34%;
+  background-repeat: no-repeat;
+  filter: blur(1px) saturate(1.04);
+  z-index: 0;
+  pointer-events: none;
+}
+.no-webp .bg-photo { background-image: url('/promo-bg.jpg'); }
+.bg-photo-veil {
+  position: fixed; inset: 0;
+  background:
+    linear-gradient(180deg,
+      rgba(8, 10, 18, 0.72) 0%,
+      rgba(9, 11, 20, 0.46) 28%,
+      rgba(9, 11, 18, 0.52) 60%,
+      rgba(8, 10, 16, 0.88) 100%),
+    radial-gradient(62% 70% at 6% 42%, rgba(8, 10, 18, 0.62), transparent 68%);
+  z-index: 0;
+  pointer-events: none;
+}
+@media (max-width: 860px) {
+  .bg-photo { background-position: 82% 100%; }
+  .bg-photo-veil {
+    background:
+      linear-gradient(180deg,
+        rgba(8, 10, 18, 0.84) 0%,
+        rgba(9, 11, 20, 0.68) 32%,
+        rgba(8, 10, 16, 0.90) 100%);
+  }
+}
+
+/* 极简星尘纹理 */
+.bg-grain {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.28;
+  background-image:
+    radial-gradient(1px 1px at 18% 24%, rgba(255,255,255,0.45) 0, transparent 100%),
+    radial-gradient(1px 1px at 72% 16%, rgba(255,255,255,0.35) 0, transparent 100%),
+    radial-gradient(1.5px 1.5px at 84% 58%, rgba(125,168,255,0.4) 0, transparent 100%),
+    radial-gradient(1px 1px at 36% 78%, rgba(255,255,255,0.3) 0, transparent 100%);
+}
+
+/* 进入动画 */
+.reveal {
+  opacity: 0; transform: translateY(24px);
+  transition: opacity .75s cubic-bezier(.16,1,.3,1), transform .75s cubic-bezier(.16,1,.3,1);
+}
+.reveal.visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+.container { max-width: 1080px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+/* 顶部导航：极简轻透 */
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  background: rgba(11, 13, 20, 0.56);
+  border-bottom: 1px solid var(--line);
+}
+.nav-inner {
+  max-width: 1080px; margin: 0 auto; padding: 13px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.nav-logo {
+  font-size: 15px; font-weight: 600; letter-spacing: 0.01em; color: var(--text);
+  display: flex; align-items: center; gap: 10px; text-decoration: none;
+}
+.nav-logo svg { color: var(--accent); flex-shrink: 0; }
+.nav-links { display: flex; align-items: center; gap: 28px; }
+.nav-links a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color .2s; }
+.nav-links a:hover { color: var(--text); }
+.nav-actions { display: flex; align-items: center; gap: 14px; }
+.nav-login { font-size: 13px; color: var(--muted); text-decoration: none; transition: color .2s; }
+.nav-login:hover { color: var(--text); }
+.nav-cta {
+  padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; text-decoration: none;
+  background: rgba(255, 255, 255, 0.92); color: #0b0d14; transition: background .2s;
+}
+.nav-cta:hover { background: #fff; }
+
+/* Hero */
+.hero { padding: 76px 0 72px; position: relative; z-index: 1; }
+.hero-grid { display: grid; grid-template-columns: 1.02fr 0.98fr; gap: 52px; align-items: center; }
+
+.hero-kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12.5px; color: var(--muted); letter-spacing: 0.02em;
+}
+.hero-kicker .sep { color: var(--faint); }
+.hero-kicker b { color: #c7d9ff; font-weight: 500; }
+
+.hero-title {
+  font-family: 'Playfair Display', 'Noto Serif SC', serif;
+  font-size: clamp(38px, 5vw, 58px); font-weight: 700; line-height: 1.16; letter-spacing: -0.02em;
+  margin-top: 18px; color: var(--text);
+}
+.hero-sub {
+  font-size: 15.5px; color: var(--muted); margin-top: 20px; line-height: 1.78; max-width: 490px;
+}
+
+.hero-actions { margin-top: 32px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.btn-primary {
+  padding: 12px 26px; border-radius: 10px; font-size: 14.5px; font-weight: 600; text-decoration: none;
+  background: #eceef4; color: #0b0d14; border: none; transition: background .2s, transform .18s;
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+}
+.btn-primary:hover { background: #fff; transform: translateY(-1px); }
+.btn-ghost {
+  padding: 12px 22px; border-radius: 10px; font-size: 14.5px; font-weight: 500; text-decoration: none;
+  color: var(--text); border: 1px solid var(--line-strong); background: rgba(255,255,255,0.02);
+  transition: border-color .2s, background .2s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-ghost:hover { border-color: rgba(255,255,255,0.32); background: rgba(255,255,255,0.05); }
+
+.hero-footnote {
+  margin-top: 18px; font-size: 12.5px; color: var(--faint);
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.hero-footnote span { display: inline-flex; align-items: center; gap: 5px; }
+.hero-footnote span::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: 0.7; }
+
+/* 右侧对话窗：拟真私信质感，去掉多余装饰 */
+.chat-panel {
+  background: var(--surface-strong);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(14px);
+}
+.chat-panel-top {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.chat-peer { display: flex; align-items: center; gap: 10px; }
+.chat-peer img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.14); }
+.chat-peer-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.chat-peer-state { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+.chat-mood-badge {
+  font-size: 11.5px; color: #f4a4c8;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(232, 121, 169, 0.1);
+  border: 1px solid rgba(232, 121, 169, 0.22);
+}
+.chat-mood-badge i { width: 5px; height: 5px; border-radius: 50%; background: var(--rose); display: block; }
+
+.chat-body { padding: 18px; min-height: 196px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.chat-row { display: flex; gap: 10px; animation: fadeMsg .25s ease-out; }
+@keyframes fadeMsg { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.chat-row.user { justify-content: flex-end; }
+.chat-row .av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; margin-top: 2px; }
+.chat-bubble {
+  padding: 10px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.65; max-width: 84%;
+}
+.chat-row.user .chat-bubble {
+  background: rgba(125, 168, 255, 0.18);
+  border: 1px solid rgba(125, 168, 255, 0.2);
+  color: var(--text); border-bottom-right-radius: 4px;
+}
+.chat-row.ai .chat-bubble {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--text); border-bottom-left-radius: 4px;
+}
+
+/* 语音条 */
+.voice-bar {
+  margin-top: 9px; padding: 5px 10px; border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--muted); font-size: 11.5px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; transition: all .2s;
+}
+.voice-bar:hover { color: var(--text); border-color: rgba(125, 168, 255, 0.35); background: rgba(125, 168, 255, 0.08); }
+.voice-bars { display: inline-flex; align-items: center; gap: 2px; height: 11px; }
+.voice-bars i { display: block; width: 2px; height: 4px; background: var(--accent); border-radius: 2px; }
+.voice-bars i:nth-child(2) { height: 9px; }
+.voice-bars i:nth-child(3) { height: 6px; }
+.voice-bars i:nth-child(4) { height: 8px; }
+.voice-bar.playing { color: #cfe0ff; border-color: rgba(125, 168, 255, 0.4); }
+.voice-bar.playing .voice-bars i { animation: wave .65s ease-in-out infinite; }
+.voice-bar.playing .voice-bars i:nth-child(2) { animation-delay: .12s; }
+.voice-bar.playing .voice-bars i:nth-child(3) { animation-delay: .24s; }
+.voice-bar.playing .voice-bars i:nth-child(4) { animation-delay: .36s; }
+@keyframes wave { 0%, 100% { height: 3px; } 50% { height: 11px; } }
+
+/* 底部预设话题栏 */
+.chat-panel-foot {
+  padding: 12px 18px; border-top: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.18);
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+}
+.chat-foot-hint { font-size: 11.5px; color: var(--faint); margin-right: 2px; }
+.topic-chip {
+  padding: 4px 10px; border-radius: 6px; font-size: 12px; color: var(--muted);
+  background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line);
+  cursor: pointer; transition: all .18s;
+}
+.topic-chip:hover { color: var(--text); border-color: var(--line-strong); }
+.topic-chip.active { color: #d5e4ff; background: var(--accent-soft); border-color: rgba(125, 168, 255, 0.35); }
+
+/* 角色头像切换栏 */
+.peer-switcher {
+  margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.peer-avatars { display: flex; align-items: center; gap: 6px; }
+.peer-avatars button {
+  background: none; border: 2px solid transparent; padding: 1px; border-radius: 50%;
+  cursor: pointer; transition: transform .18s, border-color .18s; opacity: 0.72;
+}
+.peer-avatars button:hover { opacity: 1; transform: translateY(-2px); }
+.peer-avatars button.active { opacity: 1; border-color: var(--accent); }
+.peer-avatars img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: block; }
+.peer-tip { font-size: 12px; color: var(--faint); }
+
+/* 章节通用 */
+.section { padding: 80px 0; position: relative; z-index: 1; }
+.section-line { height: 1px; background: var(--line); }
+.sec-index { font-size: 12px; color: var(--faint); letter-spacing: 0.08em; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.sec-title {
+  font-family: 'Playfair Display', 'Noto Serif SC', serif;
+  font-size: clamp(26px, 3.6vw, 36px); font-weight: 700; letter-spacing: -0.01em; color: var(--text);
+}
+.sec-desc { color: var(--muted); font-size: 15px; line-height: 1.75; margin-top: 12px; max-width: 560px; }
+
+/* 01：三栏编辑式陈列（去掉方框 icon 模板感，加入轻量微交互意象） */
+.pillars {
+  margin-top: 44px;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.pillar {
+  padding: 30px 28px 30px 0;
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 22px;
+}
+.pillar:nth-child(2) { padding-left: 28px; }
+.pillar:last-child { padding-left: 28px; padding-right: 0; border-right: none; }
+.pillar-num { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.pillar h3 { font-size: 18px; font-weight: 600; color: var(--text); margin-top: 8px; }
+.pillar p { font-size: 14px; color: var(--muted); line-height: 1.72; margin-top: 10px; }
+.pillar-sample {
+  padding: 11px 13px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--line);
+  font-size: 12px; color: var(--muted); line-height: 1.55;
+}
+.pillar-sample b { color: var(--text); font-weight: 500; }
+
+/* 02：角色名录 */
+.roster-head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+.roster-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab-btn {
+  padding: 6px 14px; border-radius: 8px; font-size: 12.5px;
+  color: var(--muted); background: transparent; border: 1px solid var(--line);
+  cursor: pointer; transition: all .18s;
+}
+.tab-btn:hover { color: var(--text); border-color: var(--line-strong); }
+.tab-btn.active { color: var(--text); background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.22); }
+
+.roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(242px, 1fr)); gap: 12px; }
+.char-item {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex; align-items: flex-start; gap: 13px;
+  text-decoration: none; color: inherit;
+  transition: background .2s, border-color .2s, transform .2s;
+  backdrop-filter: blur(8px);
+}
+.char-item:hover {
+  background: var(--surface-hover);
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+.char-item.hidden { display: none; }
+.char-item img {
+  width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,0.14);
+}
+.char-meta { min-width: 0; flex: 1; }
+.char-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.char-name { font-size: 15px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 7px; }
+.char-name .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.char-origin { font-size: 11px; color: var(--faint); flex-shrink: 0; }
+.char-desc { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-top: 5px; }
+
+/* 03：相处方式（非对称 Bento，内嵌微型预览替代纯文字+icon） */
+.bento { margin-top: 40px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; }
+.bento-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 24px; backdrop-filter: blur(8px);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+}
+.bento-card h3 { font-size: 16px; font-weight: 600; color: var(--text); }
+.bento-card p { font-size: 13.5px; color: var(--muted); line-height: 1.7; margin-top: 7px; }
+
+.mini-group {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  background: rgba(0,0,0,0.22); border: 1px solid var(--line);
+}
+.mini-group-avs { display: flex; }
+.mini-group-avs img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1.5px solid #121520; margin-left: -6px; }
+.mini-group-avs img:first-child { margin-left: 0; }
+.mini-group-txt { font-size: 12px; color: var(--muted); }
+.mini-group-txt b { color: var(--text); font-weight: 500; }
+
+.mini-room {
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+.mini-note {
+  font-size: 11.5px; color: #d8dee9; padding: 6px 10px; border-radius: 8px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--line);
+}
+.bento-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+
+/* 底部 CTA：克制收尾 */
+.closing { padding: 84px 0 96px; text-align: center; position: relative; z-index: 1; }
+.closing-title {
+  font-family: 'Playfair Display', 'Noto Serif SC', serif;
+  font-size: clamp(26px, 4vw, 40px); font-weight: 700; color: var(--text);
+}
+.closing-sub { color: var(--muted); margin-top: 14px; font-size: 14.5px; }
+.closing .hero-actions { justify-content: center; margin-top: 28px; }
+
+/* Footer */
+.footer { position: relative; z-index: 1; padding: 32px 0 40px; border-top: 1px solid var(--line); }
+.footer-inner { max-width: 1080px; margin: 0 auto; padding: 0 24px; display: flex; flex-direction: column; gap: 12px; }
+.footer-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 18px; }
+.footer-links { display: flex; gap: 18px; }
+.footer p, .footer a { font-size: 12.5px; color: var(--faint); text-decoration: none; }
+.footer a:hover { color: var(--muted); }
+.footer .footer-ip { font-size: 11px; line-height: 1.7; color: rgba(104, 112, 130, 0.85); }
+
+/* TOS 弹窗 */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px); z-index: 10000; align-items: center; justify-content: center; padding: 24px;
+}
+.modal-card {
+  background: #171a24; border: 1px solid var(--line-strong); border-radius: 14px;
+  max-width: 440px; width: 100%; max-height: 78vh; display: flex; flex-direction: column;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+.modal-head { padding: 20px 24px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.modal-head h3 { font-size: 17px; font-weight: 600; color: var(--text); }
+.modal-head p { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.modal-close {
+  background: none; border: none; color: var(--muted); font-size: 20px; line-height: 1;
+  cursor: pointer; padding: 2px 6px; border-radius: 6px;
+}
+.modal-close:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+.modal-body { padding: 16px 24px; overflow-y: auto; flex: 1; font-size: 13px; line-height: 1.8; color: var(--muted); }
+.modal-warn {
+  display: none; margin-top: 12px; padding: 8px 12px; border-radius: 8px;
+  background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.28);
+  color: #fca5a5; font-size: 12px;
+}
+.modal-foot { padding: 14px 24px; border-top: 1px solid var(--line); display: flex; gap: 10px; }
+.modal-btn-ghost {
+  flex: 1; padding: 10px; border-radius: 9px; border: 1px solid var(--line-strong);
+  background: transparent; color: var(--muted); font-size: 13.5px; cursor: pointer;
+}
+.modal-btn-ghost:hover { color: var(--text); }
+.modal-btn-primary {
+  flex: 1; padding: 10px; border-radius: 9px; border: none; background: var(--accent);
+  color: #0b0d14; font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+
+@media (max-width: 880px) {
+  .nav-links { display: none; }
+  .hero { padding: 48px 0 52px; }
+  .hero-grid { grid-template-columns: 1fr; gap: 36px; }
+  .section { padding: 56px 0; }
+  .pillars { grid-template-columns: 1fr; border-bottom: none; }
+  .pillar { padding: 24px 0; border-right: none; border-bottom: 1px solid var(--line); }
+  .pillar:nth-child(2), .pillar:last-child { padding-left: 0; }
+  .bento, .bento-sub { grid-template-columns: 1fr; }
 }
 </style>
 </head>
 <body>
 
-<main>
-  <!-- Hero -->
-  <section style="min-height:85vh; display:flex; align-items:center; justify-content:center; background:#fff; position:relative; overflow:hidden;">
-    <div class="orb-1" style="position:absolute; width:500px; height:500px; top:-8%; left:-5%; border-radius:50%; background:radial-gradient(circle,rgba(236,72,153,0.08) 0%,transparent 70%); filter:blur(80px); pointer-events:none;"></div>
-    <div class="orb-2" style="position:absolute; width:450px; height:450px; top:5%; right:-10%; border-radius:50%; background:radial-gradient(circle,rgba(6,182,212,0.07) 0%,transparent 70%); filter:blur(70px); pointer-events:none;"></div>
-    <div class="orb-3" style="position:absolute; width:400px; height:400px; bottom:0%; left:15%; border-radius:50%; background:radial-gradient(circle,rgba(168,85,247,0.06) 0%,transparent 70%); filter:blur(75px); pointer-events:none;"></div>
-    <div class="orb-4" style="position:absolute; width:350px; height:350px; top:25%; left:55%; border-radius:50%; background:radial-gradient(circle,rgba(245,158,11,0.06) 0%,transparent 70%); filter:blur(60px); pointer-events:none;"></div>
-    <div style="position:absolute; width:300px; height:300px; top:60%; right:10%; border-radius:50%; background:radial-gradient(circle,rgba(16,185,129,0.05) 0%,transparent 70%); filter:blur(60px); pointer-events:none; animation:f1 28s ease-in-out infinite;"></div>
+<div class="bg-photo" aria-hidden="true"></div>
+<div class="bg-photo-veil" aria-hidden="true"></div>
+<div class="bg-grain" aria-hidden="true"></div>
+<script>
+(function () {
+  try {
+    var probe = new Image();
+    probe.onerror = function () { document.documentElement.classList.add('no-webp'); };
+    probe.onload = function () { if (!(probe.width > 0)) document.documentElement.classList.add('no-webp'); };
+    probe.src = 'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=';
+  } catch (e) {
+    document.documentElement.classList.add('no-webp');
+  }
+})();
+</script>
 
-    <a href="/chat" onclick="return handleStart(event)" class="cta-btn hero-enter" style="position:absolute; z-index:20; top:24px; right:32px; padding:10px 18px; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; border:none;">进入聊天</a>
-
-    <div style="position:relative; z-index:10; text-align:center; max-width:720px; padding:0 24px;">
-      <h1 class="hero-title" style="font-family:'Playfair Display','Noto Serif SC',serif; font-size:clamp(48px,8vw,96px); font-weight:700; line-height:1.05; letter-spacing:-0.03em; word-break:keep-all;">AI Skill Chat</h1>
-      <p style="font-size:clamp(16px,2.4vw,22px); line-height:1.5; color:var(--brand-muted); margin-top:24px; max-width:560px; margin-left:auto; margin-right:auto;">即开即用的 AI 角色对话平台</p>
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; margin-top:32px;">
-        <span class="btn-tag" style="color:#f59e0b; border:1px solid rgba(245,158,11,0.25); box-shadow:0 1px 8px rgba(245,158,11,0.06);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>安全代理</span>
-        <span class="btn-tag" style="color:#0ea5e9; border:1px solid rgba(14,165,233,0.22); box-shadow:0 1px 8px rgba(14,165,233,0.06);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>技能驱动</span>
-        <span class="btn-tag" style="color:#8b5cf6; border:1px solid rgba(139,92,246,0.22); box-shadow:0 1px 8px rgba(139,92,246,0.06);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>零门槛</span>
-      </div>
+<!-- 导航 -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>
+      AI Skill Chat
+    </a>
+    <div class="nav-links">
+      <a href="#features">为什么像真人</a>
+      <a href="#characters">13 位角色</a>
+      <a href="#more">更多玩法</a>
     </div>
-    <div style="position:absolute; bottom:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent 0%,#ec4899 20%,#a855f7 40%,#06b6d4 60%,#10b981 80%,transparent 100%); opacity:0.3;"></div>
-  </section>
-
-  <hr class="section-divider">
-
-  <!-- Core Features -->
-  <section style="padding:80px 0; background:var(--brand-bg);">
-    <div class="container features-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:24px;">
-      <div class="feature-card amber" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #f59e0b; border-radius:12px; padding:24px; min-height:200px; box-shadow:0 4px 24px rgba(0,0,0,0.06);">
-        <div style="width:56px; height:56px; border-radius:12px; background:#fffbeb; border:1.5px solid rgba(245,158,11,0.2); display:flex; align-items:center; justify-content:center; margin-bottom:20px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-        <h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">安全代理</h3>
-        <p style="font-size:14px; line-height:1.7; color:var(--brand-muted);">管理员在服务端配置 API Key，访客全程无需接触密钥，安全无忧</p>
-      </div>
-      <div class="feature-card sky" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #0ea5e9; border-radius:12px; padding:24px; min-height:200px; box-shadow:0 4px 24px rgba(0,0,0,0.06);">
-        <div style="width:56px; height:56px; border-radius:12px; background:#f0f9ff; border:1.5px solid rgba(14,165,233,0.2); display:flex; align-items:center; justify-content:center; margin-bottom:20px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-        <h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">技能驱动</h3>
-        <p style="font-size:14px; line-height:1.7; color:var(--brand-muted);">多种 AI 角色技能可选，支持角色扮演与通用助手，一键切换上下文</p>
-      </div>
-      <div class="feature-card violet" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #8b5cf6; border-radius:12px; padding:24px; min-height:200px; box-shadow:0 4px 24px rgba(0,0,0,0.06);">
-        <div style="width:56px; height:56px; border-radius:12px; background:#f5f3ff; border:1.5px solid rgba(139,92,246,0.2); display:flex; align-items:center; justify-content:center; margin-bottom:20px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-        <h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">零门槛使用</h3>
-        <p style="font-size:14px; line-height:1.7; color:var(--brand-muted);">无需注册、无需 API Key，打开页面即可开始 AI 对话</p>
-      </div>
+    <div class="nav-actions">
+      <a href="/login" onclick="return handleEnter(event)" class="nav-login">登录</a>
+      <a href="/login" onclick="return handleEnter(event)" class="nav-cta">进入聊天</a>
     </div>
-  </section>
+  </div>
+</nav>
 
-  <hr class="section-divider">
-
-  <!-- Character Gallery -->
-  <section style="padding:80px 0; background:var(--brand-surface);">
-    <div class="container">
-      <div style="text-align:center; margin-bottom:56px;">
-        <h2 style="font-family:'Playfair Display','Noto Serif SC',serif; font-size:clamp(24px,3.5vw,36px); font-weight:600; line-height:1.2; color:var(--brand-text);">探索 AI 角色世界</h2>
-        <p style="font-size:16px; color:var(--brand-muted); margin-top:16px;">选择你喜欢的角色，开启沉浸式对话</p>
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-kicker reveal">
+          <span>同人向角色对话</span>
+          <span class="sep">/</span>
+          <b>内测中 · 无需 API Key</b>
+        </div>
+        <h1 class="hero-title reveal">与喜欢的角色<br>说上几句真心话</h1>
+        <p class="hero-sub reveal">你提过的喜好、一起定下的约定，都会留在对话里。有开心、有安静，也能听见熟悉的声音——就像在和一位真正认识你的老朋友聊天。</p>
+        <div class="hero-actions reveal">
+          <a href="/login" onclick="return handleEnter(event)" class="btn-primary">立即体验</a>
+          <a href="#characters" class="btn-ghost">看看 13 位角色</a>
+        </div>
+        <div class="hero-footnote reveal">
+          <span>需邀请码登录</span>
+          <span>支持云端记忆同步</span>
+          <span>可选填自有 API Key</span>
+        </div>
       </div>
 
-      <div class="chars-grid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:24px;">
-        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04); --char-bg:linear-gradient(90deg,#ec4899,#f472b6); --char-glow:0 6px 32px rgba(236,72,153,0.18);">
-          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
-            <div style="width:48px; height:48px; border-radius:50%; background:#fdf2f8; border:1.5px solid rgba(236,72,153,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
-            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#ec4899;">昔涟</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#ec4899; color:#ec4899; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">温柔的守护者，承载记忆与爱的力量</p></div>
+      <!-- 右侧：交互式对话窗 -->
+      <div class="reveal" style="transition-delay:.12s">
+        <div class="chat-panel">
+          <div class="chat-panel-top">
+            <div class="chat-peer">
+              <img id="demo-head-av" src="/avatars/cyrene.webp" alt="昔涟">
+              <div>
+                <div class="chat-peer-name" id="demo-head-name">昔涟</div>
+                <div class="chat-peer-state" id="demo-head-sub">在线 · 正在倾听</div>
+              </div>
+            </div>
+            <div class="chat-mood-badge" id="demo-ai-mood"><i></i><span>温暖 · 0.72</span></div>
           </div>
-        </div>
-        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
-          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
-            <div style="width:48px; height:48px; border-radius:50%; background:#faf5ff; border:1.5px solid rgba(168,85,247,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="1.5"><path d="M12 3c-1.2 0-2.4.6-3 1.7A3.6 3.6 0 0 0 4.6 9c-1 .6-1.7 1.8-1.5 3.1.2 1.5 1.5 2.6 3 2.8l5.6.8c.4.1.8.1 1.3.1.4 0 .8 0 1.3-.1l5.6-.8c1.5-.2 2.8-1.3 3-2.8.2-1.3-.5-2.5-1.5-3.1A3.6 3.6 0 0 0 15 4.7C14.4 3.6 13.2 3 12 3z"/></svg></div>
-            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#a855f7;">遐蝶</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#a855f7; color:#a855f7; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">暗夜中的孤蝶，翩跹于因果的闭环</p></div>
-          </div>
-        </div>
-        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
-          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
-            <div style="width:48px; height:48px; border-radius:50%; background:#fff7ed; border:1.5px solid rgba(249,115,22,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.5"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg></div>
-            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#f97316;">流萤</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#f97316; color:#f97316; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">燃烧与短寿中的自由意志追寻者</p></div>
-          </div>
-        </div>
-        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
-          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
-            <div style="width:48px; height:48px; border-radius:50%; background:#ecfeff; border:1.5px solid rgba(6,182,212,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div>
-            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#06b6d4;">三月七</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#06b6d4; color:#06b6d4; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">从六相冰中苏醒，不断收集新回忆</p></div>
-          </div>
-        </div>
-        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
-          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
-            <div style="width:48px; height:48px; border-radius:50%; background:#f5f3ff; border:1.5px solid rgba(139,92,246,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="1.5"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="M8 18v-1"/><path d="M16 18v-3"/></svg></div>
-            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#8b5cf6;">卡芙卡</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#8b5cf6; color:#8b5cf6; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">优雅从容地推动通往有价值未来的剧本</p></div>
-          </div>
-        </div>
-        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
-          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
-            <div style="width:48px; height:48px; border-radius:50%; background:#fffbeb; border:1.5px solid rgba(245,158,11,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg></div>
-            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#f59e0b;">星期日</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#f59e0b; color:#f59e0b; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">知更鸟的守护者，信念与秩序的化身</p></div>
-          </div>
-        </div>
-        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
-          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
-            <div style="width:48px; height:48px; border-radius:50%; background:#fefce8; border:1.5px solid rgba(251,191,36,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#d97706;">白厄</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#fbbf24; color:#fbbf24; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">负世之黄金裔，翁法罗斯救世主</p></div>
-          </div>
-        </div>
-        <div class="char-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-radius:12px; padding:20px; box-shadow:0 2px 16px rgba(0,0,0,0.04);">
-          <div style="position:relative; z-index:1; display:flex; align-items:flex-start; gap:16px;">
-            <div style="width:48px; height:48px; border-radius:50%; background:#ecfdf5; border:1.5px solid rgba(16,185,129,0.25); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
-            <div><div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;"><h3 style="font-size:16px; font-weight:600; color:#10b981;">丹恒</h3><span class="glow-dot" style="width:8px; height:8px; border-radius:50%; background:#10b981; color:#10b981; flex-shrink:0;"></span></div><p style="font-size:13px; line-height:1.6; color:var(--brand-muted);">星穹列车的护卫，持明后裔的蜕变</p></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <hr class="section-divider">
+          <div class="chat-body">
+            <div class="chat-row user">
+              <div class="chat-bubble" id="demo-user-msg">今天过得有点累，想和你说说话。</div>
+            </div>
+            <div class="chat-row ai">
+              <img class="av" id="demo-ai-av" src="/avatars/cyrene.webp" alt="">
+              <div class="chat-bubble">
+                <div id="demo-ai-msg">过来坐吧。累的时候就该慢一点——我在呢，想聊什么都可以，不想说话的时候，陪你安静一会儿也好。</div>
+                <button type="button" class="voice-bar" id="demo-voice-btn" onclick="toggleVoicePreview()">
+                  <span class="voice-bars"><i></i><i></i><i></i><i></i></span>
+                  <span id="demo-voice-label">0:06 · 点击试听声线</span>
+                </button>
+              </div>
+            </div>
+          </div>
 
-  <!-- Feature Highlights -->
-  <section style="padding:80px 0; background:var(--brand-bg);">
-    <div class="container">
-      <div style="text-align:center; margin-bottom:56px;">
-        <h2 style="font-family:'Playfair Display','Noto Serif SC',serif; font-size:clamp(24px,3.5vw,36px); font-weight:600; color:var(--brand-text);">更多功能亮点</h2>
-        <p style="font-size:16px; color:var(--brand-muted); margin-top:16px;">从桌面到手机，从对话到安全，每个细节都为你打磨</p>
-      </div>
-      <div class="highlights-grid" style="display:grid; grid-template-columns:repeat(2,1fr); gap:24px;">
-        <div class="feature-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #ec4899; border-radius:12px; padding:24px; min-height:220px; box-shadow:0 4px 24px rgba(0,0,0,0.06); display:flex; gap:20px;">
-          <div style="width:56px; height:56px; border-radius:12px; background:#fdf2f8; border:1.5px solid rgba(236,72,153,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="1.5"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
-          <div><h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">PWA 桌面应用</h3><p style="font-size:14px; line-height:1.7; color:var(--brand-muted); margin-bottom:12px;">支持手机浏览器"添加到桌面"，像原生 App 一样全屏使用。适配 iPhone 全面屏安全区域，刘海和灵动岛完美避让。</p><p style="font-size:12px; font-weight:500; color:#ec4899;">↓ 浏览器菜单 → 添加到主屏幕</p></div>
+          <div class="chat-panel-foot">
+            <span class="chat-foot-hint">换句话试试：</span>
+            <button type="button" class="topic-chip active" onclick="selectPrompt(0, this)">今天有点累</button>
+            <button type="button" class="topic-chip" onclick="selectPrompt(1, this)">还记得约定吗</button>
+            <button type="button" class="topic-chip" onclick="selectPrompt(2, this)">多陪我聊聊</button>
+          </div>
         </div>
-        <div class="feature-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #06b6d4; border-radius:12px; padding:24px; min-height:220px; box-shadow:0 4px 24px rgba(0,0,0,0.06); display:flex; gap:20px;">
-          <div style="width:56px; height:56px; border-radius:12px; background:#ecfeff; border:1.5px solid rgba(6,182,212,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
-          <div><h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">流式打字机输出</h3><p style="font-size:14px; line-height:1.7; color:var(--brand-muted); margin-bottom:12px;">AI 回复逐字呈现，实时可见，不再等待整段生成。支持 Markdown 渲染，代码块高亮，阅读体验流畅自然。</p><p style="font-size:12px; font-weight:500; color:#06b6d4;">⚡ SSE 实时流式传输</p></div>
-        </div>
-        <div class="feature-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #f59e0b; border-radius:12px; padding:24px; min-height:220px; box-shadow:0 4px 24px rgba(0,0,0,0.06); display:flex; gap:20px;">
-          <div style="width:56px; height:56px; border-radius:12px; background:#fffbeb; border:1.5px solid rgba(245,158,11,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></div>
-          <div><h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">自定义角色</h3><p style="font-size:14px; line-height:1.7; color:var(--brand-muted); margin-bottom:12px;">不满足于预设角色？创建你自己的 AI 角色，自定义名称、描述和 System Prompt，完全本地存储，隐私安全。</p><p style="font-size:12px; font-weight:500; color:#f59e0b;">↓ 侧边栏底部一键创建</p></div>
-        </div>
-        <div class="feature-card" style="background:var(--brand-surface); border:1px solid var(--brand-border); border-left:3px solid #10b981; border-radius:12px; padding:24px; min-height:220px; box-shadow:0 4px 24px rgba(0,0,0,0.06); display:flex; gap:20px;">
-          <div style="width:56px; height:56px; border-radius:12px; background:#ecfdf5; border:1.5px solid rgba(16,185,129,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div>
-          <div><h3 style="font-size:18px; font-weight:600; color:var(--brand-text); margin-bottom:10px;">AI 智能审核</h3><p style="font-size:14px; line-height:1.7; color:var(--brand-muted); margin-bottom:12px;">多层内容安全防护：违禁词拦截、骚扰检测、AI 智能审核，支持可视化违规记录与 IP 自动封禁，防御 Prompt 注入。</p><p style="font-size:12px; font-weight:500; color:#10b981;">🛡️ 管理员后台可视化管控</p></div>
+
+        <div class="peer-switcher">
+          <div class="peer-avatars" aria-label="切换预览角色">
+            <button type="button" class="active" onclick="switchDemoChar('cyrene', this)" title="昔涟"><img src="/avatars/cyrene.webp" alt="昔涟"></button>
+            <button type="button" onclick="switchDemoChar('firefly', this)" title="流萤"><img src="/avatars/firefly.webp" alt="流萤"></button>
+            <button type="button" onclick="switchDemoChar('kafuka', this)" title="卡芙卡"><img src="/avatars/kafuka.webp" alt="卡芙卡"></button>
+            <button type="button" onclick="switchDemoChar('himeko', this)" title="姬子"><img src="/avatars/himeko.webp" alt="姬子"></button>
+            <button type="button" onclick="switchDemoChar('hyacine', this)" title="风堇"><img src="/avatars/hyacine.webp" alt="风堇"></button>
+            <button type="button" onclick="switchDemoChar('saber', this)" title="Saber"><img src="/avatars/saber.webp" alt="Saber"></button>
+          </div>
+          <span class="peer-tip">点击头像切换试聊对象</span>
         </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <hr class="section-divider">
+<div class="section-line"></div>
 
-  <!-- How It Works -->
-  <section style="padding:80px 0; background:linear-gradient(180deg,#f8f9fc 0%,#f0f4ff 50%,#f8f9fc 100%);">
-    <div class="container" style="max-width:880px;">
-      <div style="text-align:center; margin-bottom:56px;">
-        <h2 style="font-family:'Playfair Display','Noto Serif SC',serif; font-size:clamp(24px,3.5vw,36px); font-weight:600; color:var(--brand-text);">如何开始</h2>
+<!-- 01：核心特性（编辑式分栏，告别 icon 方块模板） -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="reveal">
+      <div class="sec-index">01 · WHY IT FEELS REAL</div>
+      <h2 class="sec-title">不只是聊天框，而是有人在等你</h2>
+      <p class="sec-desc">普通 AI 聊完就忘，每句话都像第一次见面。我们给角色加了记忆、心情和声音，让每一次对话都能接上昨天的故事。</p>
+    </div>
+
+    <div class="pillars reveal">
+      <div class="pillar">
+        <div>
+          <div class="pillar-num">01 / 记忆</div>
+          <h3>记得你说过的话</h3>
+          <p>记得你的称呼、随口提过的喜好，还有一起定下的小约定。聊得越久越熟络，不用每次重头说起。</p>
+        </div>
+        <div class="pillar-sample">📌 <b>记忆便签：</b>上次约好周末一起去看流星雨</div>
       </div>
-      <div class="steps-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:40px;">
-        <div style="text-align:center;">
-          <div style="width:64px; height:64px; border-radius:50%; margin:0 auto 20px; background:linear-gradient(135deg,#f59e0b,#f97316); border:2px solid rgba(245,158,11,0.2); box-shadow:0 4px 24px rgba(245,158,11,0.2); display:flex; align-items:center; justify-content:center;"><span style="font-family:'Playfair Display',serif; font-size:24px; font-weight:700; color:#fff;">1</span></div>
-          <h3 style="font-size:17px; font-weight:600; color:var(--brand-text); margin-bottom:8px;">打开页面</h3><p style="font-size:14px; color:var(--brand-muted);">无需注册，直接访问</p>
+
+      <div class="pillar">
+        <div>
+          <div class="pillar-num">02 / 心情</div>
+          <h3>有自己的情绪起伏</h3>
+          <p>会开心、会走神，也会因为你的一句话心情变好。情绪随着聊天悄悄变化，每次回应都有不同的温度。</p>
         </div>
-        <div style="text-align:center;">
-          <div style="width:64px; height:64px; border-radius:50%; margin:0 auto 20px; background:linear-gradient(135deg,#06b6d4,#38bdf8); border:2px solid rgba(6,182,212,0.2); box-shadow:0 4px 24px rgba(6,182,212,0.2); display:flex; align-items:center; justify-content:center;"><span style="font-family:'Playfair Display',serif; font-size:24px; font-weight:700; color:#fff;">2</span></div>
-          <h3 style="font-size:17px; font-weight:600; color:var(--brand-text); margin-bottom:8px;">选择角色</h3><p style="font-size:14px; color:var(--brand-muted);">从角色列表中挑选心仪的 AI 角色</p>
+        <div class="pillar-sample">💗 <b>当前状态：</b>温暖 0.72 → 雀跃 0.91</div>
+      </div>
+
+      <div class="pillar">
+        <div>
+          <div class="pillar-num">03 / 声音</div>
+          <h3>用熟悉的音色回应</h3>
+          <p>用 GPT-SoVITS 训练的专属音色，点一下就能听见角色开口说话。部分角色还支持自动播报回复。</p>
         </div>
-        <div style="text-align:center;">
-          <div style="width:64px; height:64px; border-radius:50%; margin:0 auto 20px; background:linear-gradient(135deg,#8b5cf6,#a855f7); border:2px solid rgba(139,92,246,0.2); box-shadow:0 4px 24px rgba(139,92,246,0.2); display:flex; align-items:center; justify-content:center;"><span style="font-family:'Playfair Display',serif; font-size:24px; font-weight:700; color:#fff;">3</span></div>
-          <h3 style="font-size:17px; font-weight:600; color:var(--brand-text); margin-bottom:8px;">开始对话</h3><p style="font-size:14px; color:var(--brand-muted);">输入消息，享受沉浸式 AI 对话体验</p>
+        <div class="pillar-sample">🎙️ <b>GPT-SoVITS：</b>专属声线已上线 · 支持自动播放</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-line"></div>
+
+<!-- 02：角色名录 -->
+<section class="section" id="characters">
+  <div class="container">
+    <div class="roster-head reveal">
+      <div>
+        <div class="sec-index">02 · CHARACTERS</div>
+        <h2 class="sec-title">选一位角色，打个招呼吧</h2>
+        <p class="sec-desc">13 位来自《崩坏：星穹铁道》与异界的角色，各有各的脾气、记忆和声音。</p>
+      </div>
+
+      <div class="roster-tabs" role="tablist" aria-label="角色来源筛选">
+        <button type="button" class="tab-btn active" onclick="filterChars('all', this)">全部 (13)</button>
+        <button type="button" class="tab-btn" onclick="filterChars('express', this)">列车 & 星核猎手</button>
+        <button type="button" class="tab-btn" onclick="filterChars('amphoreus', this)">翁法罗斯 / 黄金裔</button>
+        <button type="button" class="tab-btn" onclick="filterChars('other', this)">匹诺康尼 & 联动</button>
+      </div>
+    </div>
+
+    <div class="roster-grid" id="char-gallery">
+      <a class="char-item reveal" data-group="amphoreus" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/cyrene.webp" alt="昔涟">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#ec4899"></span>昔涟</div><span class="char-origin">翁法罗斯</span></div>
+          <p class="char-desc">温柔诗意的她，与记忆、爱与希望同行的旅伴</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="express" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/firefly.webp" alt="流萤">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#f97316"></span>流萤</div><span class="char-origin">星核猎手</span></div>
+          <p class="char-desc">星核猎手萨姆驾驶员，燃烧生命寻找属于自己的梦</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="express" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/march7th.webp" alt="三月七">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#06b6d4"></span>三月七</div><span class="char-origin">星穹列车</span></div>
+          <p class="char-desc">星穹列车活泼的摄影师少女，用照片收集回忆</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="express" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/kafuka.webp" alt="卡芙卡">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#8b5cf6"></span>卡芙卡</div><span class="char-origin">星核猎手</span></div>
+          <p class="char-desc">星核猎手核心成员，优雅从容的危险猎手</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="express" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/himeko.webp" alt="姬子">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#f87171"></span>姬子</div><span class="char-origin">星穹列车</span></div>
+          <p class="char-desc">星穹列车的领航员与修复者，温暖知性的开拓者</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="amphoreus" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/hyacine.webp" alt="风堇">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#f472b6"></span>风堇</div><span class="char-origin">翁法罗斯</span></div>
+          <p class="char-desc">昏光庭院的首席护理师，以虹光疗愈病躯与心灵</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="amphoreus" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/caesar.webp" alt="刻律德菈">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#eab308"></span>刻律德菈</div><span class="char-origin">黄金裔</span></div>
+          <p class="char-desc">北境帝国的凯撒，执掌律法火种的黄金裔</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="other" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/saber.webp" alt="Saber">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#60a5fa"></span>Saber</div><span class="char-origin">异界联动</span></div>
+          <p class="char-desc">来自异界的骑士王，以契约、职责与守护回应你</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="amphoreus" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/xiadie.webp" alt="遐蝶">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#a855f7"></span>遐蝶</div><span class="char-origin">黄金裔</span></div>
+          <p class="char-desc">「死荫的侍女」，与死亡、爱与孤独深度绑定的黄金裔</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="express" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/danheng.webp" alt="丹恒">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#10b981"></span>丹恒</div><span class="char-origin">星穹列车</span></div>
+          <p class="char-desc">星穹列车护卫，持明龙尊的蜕生转世</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="amphoreus" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/anaxa.webp" alt="那刻夏">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#2dd4bf"></span>那刻夏</div><span class="char-origin">黄金裔</span></div>
+          <p class="char-desc">「殁世的学士」，以怀疑与逻辑拆解神明与命运</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="other" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/sunday.webp" alt="星期日">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#f59e0b"></span>星期日</div><span class="char-origin">匹诺康尼</span></div>
+          <p class="char-desc">匹诺康尼前橡木家系家主，折翼后踏上列车的旅人</p>
+        </div>
+      </a>
+      <a class="char-item reveal" data-group="amphoreus" href="/login" onclick="return handleEnter(event)">
+        <img src="/avatars/baie.webp" alt="白厄">
+        <div class="char-meta">
+          <div class="char-top"><div class="char-name"><span class="dot" style="background:#fbbf24"></span>白厄</div><span class="char-origin">黄金裔</span></div>
+          <p class="char-desc">「负世之黄金裔」，翁法罗斯的救世主</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="section-line"></div>
+
+<!-- 03：更多玩法（Bento 混排 + 轻量示意） -->
+<section class="section" id="more">
+  <div class="container">
+    <div class="reveal">
+      <div class="sec-index">03 · MORE THAN CHAT</div>
+      <h2 class="sec-title">不止是对话</h2>
+      <p class="sec-desc">拉个小群、看看一起攒下的回忆、或者亲手捏一个新角色——聊天之外，还有很多小乐趣。</p>
+    </div>
+
+    <div class="bento reveal">
+      <div class="bento-card">
+        <div>
+          <h3>AI 群聊</h3>
+          <p>拉 2–4 个角色进同一个群，看大家轮流接话、互相打趣，群里发生的事也都会被记住。</p>
+        </div>
+        <div class="mini-group">
+          <div class="mini-group-avs">
+            <img src="/avatars/march7th.webp" alt="">
+            <img src="/avatars/danheng.webp" alt="">
+            <img src="/avatars/himeko.webp" alt="">
+          </div>
+          <div class="mini-group-txt"><b>星穹列车小群：</b>“姬子姐，今天咖啡是不是煮太浓啦？”</div>
+        </div>
+      </div>
+
+      <div class="bento-card">
+        <div>
+          <h3>记忆房间</h3>
+          <p>把聊天变成一间小屋：慢慢点亮的关系灯、墙上贴满的便签，还有一起写下的日记。</p>
+        </div>
+        <div class="mini-room">
+          <span class="mini-note">💡 关系灯 · 3/5 已点亮</span>
+          <span class="mini-note">📝 便签 · 12 条</span>
+          <span class="mini-note">📖 日记 · 4 篇</span>
         </div>
       </div>
     </div>
-  </section>
 
-  <hr class="section-divider">
-
-  <!-- CTA -->
-  <section style="padding:80px 0; background:var(--brand-surface); text-align:center; position:relative; overflow:hidden;">
-    <div style="position:absolute; inset:0; background:radial-gradient(ellipse 35% 45% at 35% 50%,rgba(236,72,153,0.04) 0%,transparent 70%),radial-gradient(ellipse 35% 45% at 65% 50%,rgba(6,182,212,0.04) 0%,transparent 70%),radial-gradient(ellipse 40% 50% at 50% 50%,rgba(245,158,11,0.05) 0%,transparent 70%); pointer-events:none;"></div>
-    <div style="position:relative; z-index:10; max-width:640px; margin:0 auto; padding:0 24px;">
-      <h2 style="font-family:'Playfair Display','Noto Serif SC',serif; font-size:clamp(24px,3.5vw,36px); font-weight:600; color:var(--brand-text); margin-bottom:32px;">开始你的 AI 对话之旅</h2>
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px;">
-        <a href="/chat" onclick="return handleStart(event)" class="cta-btn" style="padding:16px 40px; border-radius:12px; font-size:17px; font-weight:600; letter-spacing:-0.01em; cursor:pointer; border:none;">立即体验</a>
-        <a href="/chat?login=1" onclick="return handleLogin(event)" style="padding:15px 32px; border-radius:12px; font-size:15px; font-weight:500; cursor:pointer; background:var(--brand-surface); color:var(--brand-text); border:1px solid var(--brand-border); text-decoration:none; display:inline-flex; align-items:center; gap:8px; transition:all 0.3s ease;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-          登录 · 云端同步
-        </a>
+    <div class="bento-sub reveal">
+      <div class="bento-card">
+        <div>
+          <h3>自定义角色 & 论坛分享</h3>
+          <p>想聊的角色还没上线？自己写人设、定性格捏一个，也可以分享到社区论坛给同好们玩。</p>
+        </div>
       </div>
-      <p style="font-size:13px; color:var(--brand-muted); margin-top:20px;">无需注册 · 无需 API Key · 完全免费</p>
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer style="padding:40px 0; background:var(--brand-bg);">
-    <div class="container">
-      <div class="footer-border"></div>
-      <div class="footer-content" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
-        <p style="font-size:13px; color:var(--brand-faint);">© 2026 EPK216. All Rights Reserved.</p>
-        <p style="font-size:13px; color:var(--brand-faint);">感谢<a href="https://ai.xilianai.com/" target="_blank" rel="noreferrer" style="color:inherit; text-decoration:underline; text-underline-offset:2px;">往昔项目组</a>提供 AI 技能包支持</p>
-        <div style="display:flex; align-items:center; gap:16px;">
-          <a href="/tos" style="font-size:13px; color:var(--brand-faint); text-decoration:none;">用户协议</a>
-          <a href="/privacy" style="font-size:13px; color:var(--brand-faint); text-decoration:none;">隐私政策</a>
-          <p style="font-size:13px; color:var(--brand-faint);">2026</p>
+      <div class="bento-card">
+        <div>
+          <h3>云端同步 & 自选 API 端点</h3>
+          <p>换设备也能接着聊，不用担心记录丢失；默认无需 API Key，想用自己的接口也随时能换。</p>
         </div>
       </div>
     </div>
-  </footer>
-</main>
+  </div>
+</section>
 
-<div id="tos-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(4px); z-index:10000; align-items:center; justify-content:center; padding:24px;">
-  <div style="background:#fff; border-radius:16px; max-width:440px; width:100%; max-height:70vh; display:flex; flex-direction:column; box-shadow:0 24px 80px rgba(0,0,0,0.25);">
-    <div style="padding:24px 24px 16px; border-bottom:1px solid rgba(0,0,0,0.06);">
-      <h3 style="font-size:18px; font-weight:600; color:#1e293b; margin:0;">用户协议</h3>
-      <p style="font-size:13px; color:#64748b; margin:6px 0 0;">请阅读并同意用户协议后继续使用</p>
+<div class="section-line"></div>
+
+<!-- 底部 CTA -->
+<section class="closing">
+  <div class="container">
+    <div class="reveal">
+      <h2 class="closing-title">开始你的对话之旅</h2>
+      <p class="closing-sub">内测中 · 需邀请码 · 无需 API Key</p>
+      <div class="hero-actions">
+        <a href="/login" onclick="return handleEnter(event)" class="btn-primary">立即体验</a>
+        <a href="/login" onclick="return handleEnter(event)" class="btn-ghost">登录 · 云端同步</a>
+      </div>
     </div>
-    <div style="padding:16px 24px; overflow-y:auto; flex:1; font-size:13px; line-height:1.8; color:#64748b;">
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-row">
+      <p>© 2026 AI Skill Chat. All Rights Reserved.</p>
+      <p>感谢<a href="https://ai.xilianai.com/" target="_blank" rel="noreferrer">往昔项目组</a>提供 AI 技能包支持</p>
+    </div>
+    <p class="footer-ip">© 米哈游版权所有。《崩坏：星穹铁道》素材的权利归米哈游所有，其他内容的相关权利、利益均归各自所有者享有。<br>本站为非商业性质的个人同人项目，与米哈游及《崩坏：星穹铁道》项目组无任何关联，未获得其赞助、认可或批准。</p>
+    <div class="footer-links"><a href="/tos">用户协议</a><a href="/privacy">隐私政策</a></div>
+  </div>
+</footer>
+
+<!-- TOS 弹窗 -->
+<div id="tos-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tos-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h3 id="tos-title">用户协议</h3>
+        <p>请阅读并同意用户协议后继续使用</p>
+      </div>
+      <button type="button" class="modal-close" aria-label="关闭" onclick="closeTos()">&times;</button>
+    </div>
+    <div class="modal-body">
       <p>欢迎使用 AI Skill Chat。使用本服务即表示您同意以下条款：</p>
-      <p style="margin-top:8px;"><strong style="color:#1e293b;">· 内容规范：</strong>不发布违法、暴力、色情、骚扰等内容</p>
-      <p><strong style="color:#1e293b;">· 安全机制：</strong>消息经多层安全检测，违规将被拦截或封禁</p>
-      <p><strong style="color:#1e293b;">· 数据隐私：</strong>访客不存储，登录用户云端同步，详见隐私政策</p>
-      <p><strong style="color:#1e293b;">· 自有 API 端点：</strong>可选提交自有的 API 地址与 Key，Key 仅向管理员脱敏展示，端点需审核；使用期间消息将发送至你指定的服务商</p>
-      <p><strong style="color:#1e293b;">· 免责声明：</strong>AI 生成内容可能有误，仅供娱乐交流</p>
+      <p style="margin-top:8px;"><strong style="color:var(--text);">· 内容规范：</strong>不发布违法、暴力、色情、骚扰等内容</p>
+      <p><strong style="color:var(--text);">· 安全机制：</strong>消息经多层安全检测，违规将被拦截或封禁</p>
+      <p><strong style="color:var(--text);">· 数据隐私：</strong>需邀请码登录后使用，账号与对话数据保存于服务器，详见隐私政策</p>
+      <p><strong style="color:var(--text);">· 自有 API 端点：</strong>可选提交自有的 API 地址与 Key，Key 仅向管理员脱敏展示，端点需审核</p>
+      <p><strong style="color:var(--text);">· 免责声明：</strong>AI 生成内容可能有误，仅供娱乐交流</p>
       <p style="margin-top:8px;">继续使用即表示您已阅读并同意全部条款。</p>
       <div style="display:flex; gap:20px; margin-top:8px;">
-        <a href="/tos" target="_blank" style="font-size:13px; color:#f59e0b;">查看完整用户协议 &rarr;</a>
-        <a href="/privacy" target="_blank" style="font-size:13px; color:#f59e0b;">查看隐私政策 &rarr;</a>
+        <a href="/tos" target="_blank" style="font-size:13px; color:var(--accent);">查看完整用户协议 &rarr;</a>
+        <a href="/privacy" target="_blank" style="font-size:13px; color:var(--accent);">查看隐私政策 &rarr;</a>
       </div>
+      <div id="tos-decline-warn" class="modal-warn">您需要同意用户协议后才能进入登录或聊天页面。</div>
     </div>
-    <div style="padding:16px 24px; border-top:1px solid rgba(0,0,0,0.06); display:flex; gap:10px;">
-      <button onclick="declineTos()" style="flex:1; padding:10px; border-radius:10px; border:1px solid rgba(0,0,0,0.08); background:#f8f9fc; color:#64748b; font-size:14px; cursor:pointer;">不同意</button>
-      <button onclick="acceptTos()" style="flex:1; padding:10px; border-radius:10px; border:none; background:linear-gradient(135deg,#f59e0b,#f97316); color:#fff; font-size:14px; font-weight:600; cursor:pointer;">同意并继续</button>
+    <div class="modal-foot">
+      <button type="button" onclick="declineTos()" class="modal-btn-ghost">暂不同意</button>
+      <button type="button" onclick="acceptTos()" class="modal-btn-primary">同意并继续</button>
     </div>
   </div>
 </div>
 
 <script>
 (function() {
-  var overlay = document.getElementById('tos-overlay');
-  if (!overlay) return;
-  function show() { overlay.style.display = 'flex'; }
-  function hide() { overlay.style.display = 'none'; }
+  var reveals = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var observer = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target); }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+    reveals.forEach(function(el) { observer.observe(el); });
+  } else {
+    reveals.forEach(function(el) { el.classList.add('visible'); });
+  }
 
-  window.declineTos = function() {
-    hide();
-    alert('您需要同意用户协议才能使用本服务。');
-  };
-
-  var pendingHref = null;
-  window.acceptTos = function() {
-    try { localStorage.setItem('tos-accepted-v2', '1'); } catch(e) {}
-    hide();
-    if (pendingHref) {
-      window.location.href = pendingHref;
+  var demoData = {
+    cyrene: {
+      name: '昔涟',
+      av: '/avatars/cyrene.webp',
+      sub: '在线 · 正在倾听',
+      prompts: [
+        { u: '今天过得有点累，想和你说说话。', a: '过来坐吧。累的时候就该慢一点——我在呢，想聊什么都可以，不想说话的时候，陪你安静一会儿也好。', m: '温暖 · 0.72', d: '0:06' },
+        { u: '你还记得我们上次的约定吗？', a: '当然记得呀，你说过下次看流星雨时要一起许愿。我一直替你留着那页便签呢。', m: '怀念 · 0.86', d: '0:05' },
+        { u: '想听你多说几句。', a: '那我就慢慢讲给你听吧——今天窗外的风很轻，就像我们第一次遇见那天一样。', m: '愉悦 · 0.89', d: '0:05' }
+      ]
+    },
+    firefly: {
+      name: '流萤',
+      av: '/avatars/firefly.webp',
+      sub: '在线 · 正在看夜色',
+      prompts: [
+        { u: '今天过得有点累，想和你说说话。', a: '辛苦啦……要不要出去吹吹风？我知道天台上有处地方视野很好，能看到整片夜色。', m: '关切 · 0.78', d: '0:05' },
+        { u: '你还记得我们上次的约定吗？', a: '当然记得！说好要一起去买橡木蛋糕卷的，我连零花钱都攒好了，可不许放我鸽子。', m: '雀跃 · 0.91', d: '0:04' },
+        { u: '想听你多说几句。', a: '只要你想听，我随时都在。能像这样作为“流萤”和你聊天，就已经是我最喜欢的时光了。', m: '温柔 · 0.85', d: '0:06' }
+      ]
+    },
+    kafuka: {
+      name: '卡芙卡',
+      av: '/avatars/kafuka.webp',
+      sub: '在线 · 从容倾听中',
+      prompts: [
+        { u: '今天过得有点累，想和你说说话。', a: '听起来你需要一点小小的放松。闭上眼睛深呼吸，接下来的时间交给我，好吗？', m: '优雅 · 0.75', d: '0:05' },
+        { u: '你还记得我们上次的约定吗？', a: '呵，你的事我怎么会忘？不过时机还没到，再耐心等一会儿，答案会自己走过来的。', m: '神秘 · 0.82', d: '0:06' },
+        { u: '想听你多说几句。', a: '真拿你没办法。那就给你讲个故事吧，关于命运的丝线，是怎么把我们系在一起的。', m: '宠溺 · 0.87', d: '0:05' }
+      ]
+    },
+    himeko: {
+      name: '姬子',
+      av: '/avatars/himeko.webp',
+      sub: '在线 · 观景车厢',
+      prompts: [
+        { u: '今天过得有点累，想和你说说话。', a: '先喝杯热咖啡暖暖身吧。旅途还很长，偶尔停下来在观景车厢歇一会儿也没关系。', m: '体贴 · 0.76', d: '0:05' },
+        { u: '你还记得我们上次的约定吗？', a: '当然，下次列车停靠空间站的时候，一起去看看新到的星图吧。', m: '欣然 · 0.83', d: '0:04' },
+        { u: '想听你多说几句。', a: '呵呵，只要你愿意听，我随时都能陪你聊聊车上的趣事，或者你接下来的打算。', m: '温暖 · 0.88', d: '0:05' }
+      ]
+    },
+    hyacine: {
+      name: '风堇',
+      av: '/avatars/hyacine.webp',
+      sub: '在线 · 昏光庭院',
+      prompts: [
+        { u: '今天过得有点累，想和你说说话。', a: '来，坐下让我看看状态吧。别硬撑着，在昏光庭院里，连疲惫也是可以慢慢放下的。', m: '关爱 · 0.80', d: '0:05' },
+        { u: '你还记得我们上次的约定吗？', a: '记得呀，说好下次晴天一起去晒草药、看虹光的，我都记在本子上了。', m: '开心 · 0.87', d: '0:05' },
+        { u: '想听你多说几句。', a: '好呀，那我给你哼一段庭院里的安神曲，希望你的心情能像雨后放晴一样轻松些。', m: '柔和 · 0.90', d: '0:06' }
+      ]
+    },
+    saber: {
+      name: 'Saber',
+      av: '/avatars/saber.webp',
+      sub: '在线 · 守候中',
+      prompts: [
+        { u: '今天过得有点累，想和你说说话。', a: '请安心休息吧，Master。今夜的守卫就交给我。', m: '可靠 · 0.74', d: '0:04' },
+        { u: '你还记得我们上次的约定吗？', a: '骑士的誓言绝不会动摇。无论前方遇到什么，我都会站在你身前。', m: '笃定 · 0.88', d: '0:05' },
+        { u: '想听你多说几句。', a: '嗯……如果只是闲聊的话，能顺便问问今晚的晚饭吃什么吗？', m: '坦率 · 0.84', d: '0:04' }
+      ]
     }
   };
 
-  window.handleStart = function(e) {
-    try {
-      if (localStorage.getItem('tos-accepted-v2') === '1') return true;
-    } catch(ignore) {}
+  var currentChar = 'cyrene';
+  var currentPromptIdx = 0;
+  var voiceTimer = null;
+
+  function stopVoicePreview() {
+    var btn = document.getElementById('demo-voice-btn');
+    var lbl = document.getElementById('demo-voice-label');
+    if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; }
+    if (btn) btn.classList.remove('playing');
+    if (lbl) lbl.textContent = demoData[currentChar].prompts[currentPromptIdx].d + ' · 点击试听声线';
+  }
+
+  function renderDemo() {
+    stopVoicePreview();
+    var c = demoData[currentChar];
+    var p = c.prompts[currentPromptIdx];
+    document.getElementById('demo-head-av').src = c.av;
+    document.getElementById('demo-head-av').alt = c.name;
+    document.getElementById('demo-head-name').textContent = c.name;
+    document.getElementById('demo-head-sub').textContent = c.sub;
+    document.getElementById('demo-ai-av').src = c.av;
+    document.getElementById('demo-user-msg').textContent = p.u;
+    document.getElementById('demo-ai-msg').textContent = p.a;
+    document.getElementById('demo-ai-mood').innerHTML = '<i></i><span>' + p.m + '</span>';
+    document.getElementById('demo-voice-label').textContent = p.d + ' · 点击试听声线';
+  }
+
+  window.switchDemoChar = function(key, btn) {
+    if (!demoData[key]) return;
+    currentChar = key;
+    document.querySelectorAll('.peer-avatars button').forEach(function(b) { b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    renderDemo();
+  };
+
+  window.selectPrompt = function(idx, btn) {
+    currentPromptIdx = idx;
+    document.querySelectorAll('.topic-chip').forEach(function(b) { b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    renderDemo();
+  };
+
+  window.toggleVoicePreview = function() {
+    var btn = document.getElementById('demo-voice-btn');
+    var lbl = document.getElementById('demo-voice-label');
+    if (btn.classList.contains('playing')) {
+      stopVoicePreview();
+      return;
+    }
+    btn.classList.add('playing');
+    lbl.textContent = '声波预览中（登录后听原声）';
+    voiceTimer = setTimeout(stopVoicePreview, 3200);
+  };
+
+  window.filterChars = function(group, btn) {
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    document.querySelectorAll('#char-gallery .char-item').forEach(function(card) {
+      if (group === 'all' || card.getAttribute('data-group') === group) {
+        card.classList.remove('hidden');
+      } else {
+        card.classList.add('hidden');
+      }
+    });
+  };
+
+  var overlay = document.getElementById('tos-overlay');
+  var warn = document.getElementById('tos-decline-warn');
+  var pendingHref = null;
+
+  function showTos() {
+    if (warn) warn.style.display = 'none';
+    overlay.style.display = 'flex';
+  }
+  window.closeTos = function() { overlay.style.display = 'none'; };
+  window.declineTos = function() { if (warn) warn.style.display = 'block'; };
+  window.acceptTos = function() {
+    try { localStorage.setItem('tos-accepted-v2', '1'); } catch(e) {}
+    closeTos();
+    if (pendingHref) { window.location.href = pendingHref; }
+  };
+  window.handleEnter = function(e) {
+    try { if (localStorage.getItem('tos-accepted-v2') === '1') return true; } catch(ignore) {}
     e.preventDefault();
-    pendingHref = '/chat';
-    show();
+    pendingHref = (e.currentTarget && e.currentTarget.getAttribute('href')) || '/login';
+    showTos();
     return false;
   };
 
-  window.handleLogin = function(e) {
-    try {
-      if (localStorage.getItem('tos-accepted-v2') === '1') {
-        window.location.href = '/login';
-        return false;
-      }
-    } catch(ignore) {}
-    e.preventDefault();
-    pendingHref = '/login';
-    show();
-    return false;
-  };
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) closeTos();
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && overlay.style.display === 'flex') closeTos();
+  });
 })();
 </script>
 

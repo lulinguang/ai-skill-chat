@@ -2,19 +2,6 @@ import { create } from 'zustand'
 import type { Skill } from '@shared/types'
 import { getAuthToken, useAuthStore } from './authStore'
 
-// 内联读取 localStorage 自定义技能，避免循环依赖（CustomCharacterModal 反向依赖 chatStore）
-const CUSTOM_SKILLS_KEY = 'custom-skills-v1'
-function readLocalCustomSkills(): Array<{ id: string; systemPrompt: string }> {
-  try {
-    const raw = localStorage.getItem(CUSTOM_SKILLS_KEY)
-    if (!raw) return []
-    const arr = JSON.parse(raw)
-    return Array.isArray(arr) ? arr.map((s: any) => ({ id: s.id, systemPrompt: s.systemPrompt })) : []
-  } catch {
-    return []
-  }
-}
-
 interface Message {
   id: string
   role: 'user' | 'assistant'
@@ -243,14 +230,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
         sceneDescription: sceneDescriptionEnabled,
         imageDataUrl,
         retry,
-      }
-      // 未登录用户使用自定义角色时，从 localStorage 读取 systemPrompt 传给后端
-      // 登录用户后端会从云端读取，忽略此字段
-      if (activeSkillId.startsWith('custom-') && !getAuthToken()) {
-        const customSkill = readLocalCustomSkills().find((s) => s.id === activeSkillId)
-        if (customSkill?.systemPrompt) {
-          body.customSystemPrompt = customSkill.systemPrompt
-        }
       }
 
       const response = await fetch('/api/chat/stream', {
@@ -558,11 +537,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const { activeSkillId, isLoading, isHistoryLoading, historyLoadError, hasRequestedGreeting, messages, sceneId, sceneDescriptionEnabled } = get()
     if (isLoading || isHistoryLoading || historyLoadError || hasRequestedGreeting || messages.length > 0) return
     const token = getAuthToken()
+    // 自定义角色的 systemPrompt 由后端按登录用户从云端读取，客户端不再上传
     const body: any = { skillId: activeSkillId, sceneId: sceneId || undefined, sceneDescription: sceneDescriptionEnabled }
-    if (activeSkillId.startsWith('custom-') && !token) {
-      const customSkill = readLocalCustomSkills().find((skill) => skill.id === activeSkillId)
-      if (customSkill?.systemPrompt) body.customSystemPrompt = customSkill.systemPrompt
-    }
     set({ isLoading: true, hasRequestedGreeting: true })
     try {
       const response = await fetch('/api/greeting', {

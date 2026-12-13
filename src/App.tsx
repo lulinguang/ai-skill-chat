@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useChatStore } from './store/chatStore'
-import { useAuthStore } from './store/authStore'
+import { useAuthStore, getAuthToken, redirectToLogin } from './store/authStore'
 import { getCustomSkills } from './components/CustomCharacterModal'
 import { Sidebar } from './components/Sidebar'
 import { ChatArea } from './components/ChatArea'
 import { GroupChatArea } from './components/GroupChatArea'
-import { SettingsModal } from './components/SettingsModal'
-import { Announcement, AnnouncementModal } from './components/AnnouncementModal'
 import { TosGate } from './components/TosGate'
 import { hasAcceptedTerms, setTermsAccepted } from './utils/consent'
-import { Loader2 } from 'lucide-react'
+import { Loader2, PanelLeft } from 'lucide-react'
 import { useGroupStore } from './store/groupStore'
 
 function mergeSkills(apiSkills: any[]) {
@@ -22,12 +20,21 @@ function App() {
   const user = useAuthStore((s) => s.user)
   const activeGroup = useGroupStore((s) => s.activeGroup)
   const [tosAgreed, setTosAgreed] = useState(hasAcceptedTerms)
-  const [autoSettingsOpen, setAutoSettingsOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [entryAnnouncements, setEntryAnnouncements] = useState<Announcement[]>([])
-  const [announcementsOpen, setAnnouncementsOpen] = useState(false)
+  // 电脑端侧边栏收起状态（手机端走抽屉，不用这个）
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return localStorage.getItem('sidebar-collapsed') === '1' } catch { return false }
+  })
+  // 已登录（本地存在 token）才渲染聊天端；内测期不再对访客开放
+  const [authed, setAuthed] = useState(() => !!getAuthToken())
+
+  // 进入聊天必须登录：无 token 一律跳转 /login
+  useEffect(() => {
+    if (authed) return
+    redirectToLogin()
+  }, [authed])
 
   useEffect(() => {
     const viewport = window.visualViewport
@@ -53,48 +60,39 @@ function App() {
     }
   }, [])
 
+  // 校验本地 token 是否仍然有效；失效则回登录页
+  useEffect(() => {
+    let cancelled = false
+    const token = getAuthToken()
+    if (!token) {
+      setAuthed(false)
+      return
+    }
+    fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => {
+        if (cancelled) return
+        if (res.ok) {
+          setAuthed(true)
+          return
+        }
+        setAuthed(false)
+      })
+      .catch(() => { /* 网络异常时保留本地登录态，避免误踢 */ })
+    return () => { cancelled = true }
+  }, [])
+
   useEffect(() => {
     if (!tosAgreed) return
     useAuthStore.getState().restore()
     const params = new URLSearchParams(window.location.search)
     if (params.get('login') === '1') {
       window.history.replaceState({}, '', window.location.pathname)
-      setTimeout(() => window.dispatchEvent(new CustomEvent('open-login')), 600)
+      redirectToLogin()
     }
   }, [tosAgreed])
 
-  useEffect(() => {
-    if (!tosAgreed || loading || autoSettingsOpen) return
-    let cancelled = false
-    fetch('/api/announcements')
-      .then((response) => response.ok ? response.json() : [])
-      .then((announcements: Announcement[]) => {
-        if (cancelled || !Array.isArray(announcements)) return
-        let dismissed = new Set<string>()
-        try {
-          const stored = localStorage.getItem('dismissed_announcements')
-          if (stored) dismissed = new Set(JSON.parse(stored))
-        } catch {}
-        const visible = announcements.filter((announcement) => announcement.enabled !== false && !dismissed.has(announcement.id))
-        if (visible.length) {
-          setEntryAnnouncements(visible)
-          setAnnouncementsOpen(true)
-        }
-      })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [tosAgreed, loading, autoSettingsOpen])
-
-  const dismissEntryAnnouncements = () => {
-    let dismissed = new Set<string>()
-    try {
-      const stored = localStorage.getItem('dismissed_announcements')
-      if (stored) dismissed = new Set(JSON.parse(stored))
-    } catch {}
-    entryAnnouncements.forEach((announcement) => dismissed.add(announcement.id))
-    localStorage.setItem('dismissed_announcements', JSON.stringify([...dismissed]))
-    setAnnouncementsOpen(false)
-  }
+  // 公告不再在页面里常驻显示：改为「首次进入自动弹一次 + 聊天页右上角铃铛随时点开」
+  // （逻辑已下沉到 ChatArea，这里只保留一个在首页也可见的入口提示）
 
   useEffect(() => {
     const skillId = useChatStore.getState().activeSkillId
@@ -133,12 +131,8 @@ function App() {
 
     loadSkills()
 
-    fetch('/api/has-key')
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.hasKey) setAutoSettingsOpen(true)
-      })
-      .catch(() => {})
+    // 站方 API Key 是否已配置不再在前端提示：该配置已移到管理员控制台。
+    // 这里只在缺失时记一条控制台日志，方便排查「AI 不回复」。
 
     const handleCustomChange = () => {
       fetch('/api/skills')
@@ -164,6 +158,18 @@ function App() {
           setTosAgreed(true)
         }}
       />
+    )
+  }
+
+  // 未登录：不渲染聊天界面（useEffect 已触发跳转）
+  if (!authed) {
+    return (
+      <div className="flex h-[var(--app-height)] bg-gray-100 dark:bg-surface-900 items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 size={28} className="text-amber-glow/60 animate-spin" />
+          <p className="text-gray-500 dark:text-white/40 text-sm">正在跳转登录页……</p>
+        </div>
+      </div>
     )
   }
 
@@ -196,7 +202,8 @@ function App() {
   }
 
   return (
-    <div className={`flex h-[var(--app-height)] bg-theme-radial bg-white dark:bg-surface-900 text-gray-900 dark:text-white overflow-hidden ${activeSkillId ? `theme-${activeSkillId}` : ''}`}>
+    <div className={`flex h-[var(--app-height)] bg-game-canvas text-game-ink dark:bg-surface-900 dark:text-white overflow-hidden ${activeSkillId ? `theme-${activeSkillId}` : ''}`}>
+      {/* 手机端抽屉遮罩（电脑端不用） */}
       <div
         className={`fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-300 md:hidden ${
           sidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -204,12 +211,35 @@ function App() {
         onClick={() => setSidebarOpen(false)}
       />
 
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((value) => {
+          const next = !value
+          try { localStorage.setItem('sidebar-collapsed', next ? '1' : '0') } catch { /* ignore */ }
+          return next
+        })}
+      />
 
-      {activeGroup ? <GroupChatArea onMenuClick={() => setSidebarOpen(true)} /> : <ChatArea onMenuClick={() => setSidebarOpen(true)} />}
+      {/* 电脑端：侧边栏收起后，左上角留一个悬浮按钮把它拉回来 */}
+      {sidebarCollapsed && (
+        <button
+          onClick={() => {
+            setSidebarCollapsed(false)
+            try { localStorage.setItem('sidebar-collapsed', '0') } catch { /* ignore */ }
+          }}
+          title="展开侧边栏"
+          className="hidden md:flex fixed left-3 top-3 z-40 h-8 w-8 items-center justify-center rounded-[3px] border border-game-line bg-game-shell text-game-mute shadow-sm transition-colors hover:border-game-edge hover:text-game-ink dark:border-white/[0.08] dark:bg-surface-800 dark:text-white/40 dark:hover:text-white/80"
+          style={{ marginTop: 'env(safe-area-inset-top, 0px)' }}
+        >
+          <PanelLeft size={16} />
+        </button>
+      )}
 
-      <SettingsModal isOpen={autoSettingsOpen} onClose={() => setAutoSettingsOpen(false)} />
-      <AnnouncementModal announcements={entryAnnouncements} isOpen={announcementsOpen} onClose={dismissEntryAnnouncements} />
+      <div className="flex min-w-0 flex-1">
+        {activeGroup ? <GroupChatArea onMenuClick={() => setSidebarOpen(true)} /> : <ChatArea onMenuClick={() => setSidebarOpen(true)} />}
+      </div>
     </div>
   )
 }

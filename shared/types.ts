@@ -1,9 +1,18 @@
+export type PromptLicense = 'EPK216open' | 'EPK216use'
+
+export const PROMPT_LICENSE_LABELS: Record<PromptLicense, string> = {
+  EPK216open: 'EPK216open · 可编辑、复制与再分享',
+  EPK216use: 'EPK216use · 仅限使用',
+}
+
 export interface Skill {
   id: string
   name: string
   description: string
   icon: string
   systemPrompt: string
+  sourceLicense?: PromptLicense
+  sourcePostId?: string
 }
 
 export interface ChatRequest {
@@ -97,6 +106,50 @@ export interface UserEndpointAudit {
   createdAt: number
 }
 
+/** 列表里的帖子：不含完整 systemPrompt（角色卡只回长度，避免整份提示词下发到列表） */
+export interface ForumPostSummary {
+  id: string
+  shareCode?: string
+  authorId: string
+  authorEmail: string
+  authorNickname?: string
+  authorAvatar?: string
+  authorAvatarUrl?: string
+  title: string
+  description: string
+  category: string
+  promptLicense?: PromptLicense
+  systemPrompt?: string
+  promptLength?: number
+  status: string
+  rejectReason?: string
+  likeCount: number
+  commentCount: number
+  importCount: number
+  viewCount?: number
+  liked: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+export interface ForumCommentView {
+  id: string
+  postId: string
+  authorEmail: string
+  content: string
+  createdAt: number
+}
+
+/** 思考强度：映射为上游的 reasoning_effort；off 表示不发送该参数 */
+export type ReasoningEffort = 'off' | 'low' | 'medium' | 'high'
+
+/** AI 生成参数：站方端点与用户自带端点共用 */
+export interface GenerationOptions {
+  reasoningEffort?: ReasoningEffort
+  temperature?: number
+  maxTokens?: number
+}
+
 export interface UserEndpointInfo {
   status: 'none' | 'pending' | 'approved' | 'rejected' | 'disabled'
   maskedKey: string
@@ -107,6 +160,7 @@ export interface UserEndpointInfo {
   createdAt: number
   updatedAt: number
   outputMode: 'standard' | 'extended'
+  generation?: GenerationOptions
 }
 
 export interface UserEndpointAdminInfo extends UserEndpointInfo {

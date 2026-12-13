@@ -320,3 +320,80 @@
 .dark .prose td {
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
+
+/* ===== 游戏短信风主题变量（重建时从旧构建还原） ===== */
+:root{--color-glow: 56 189 248;--color-soft: 125 211 252;--color-warm: 2 132 199;--app-height: 100dvh;--app-offset-top: 0px;--game-canvas: 216 216 216;--game-shell: 235 235 235;--game-panel: 230 230 230;--game-chrome: 214 214 214;--game-edge: 184 184 184;--game-line: 179 179 179;--game-ink: 18 18 18;--game-mute: 107 107 107;--game-faint: 138 138 138;--game-bubble: 235 235 235;--game-self: 211 187 139;--game-self-edge: 190 164 116;--game-accent: 211 187 139;--game-avatar: 58 58 58;--game-outline: .5}
+.dark{--game-canvas: 26 26 34;--game-shell: 34 34 44;--game-panel: 30 30 40;--game-chrome: 40 40 52;--game-edge: 62 62 76;--game-line: 58 58 70;--game-ink: 236 236 240;--game-mute: 154 154 164;--game-faint: 116 116 128;--game-bubble: 46 46 58;--game-self: 138 116 74;--game-self-edge: 168 142 94;--game-accent: 211 187 139;--game-avatar: 30 30 38;--game-outline: .32}
+.admin-generation{--game-ink: 236 236 240;--game-mute: 154 154 164;--game-faint: 116 116 128;--game-line: 58 58 70;--game-edge: 92 92 110;--game-canvas: 20 20 28;--game-self: 138 116 74;--game-self-edge: 168 142 94;--game-accent: 211 187 139}
+.bg-theme-radial{background-image:radial-gradient(ellipse at top,rgb(var(--color-glow) / .04),transparent 50%)}
+.game-bubble-outline{border:1px solid rgb(var(--game-ink) / .06)}
+.game-typing-dot{width:.375rem;height:.375rem;border-radius:9999px;background:rgb(var(--game-ink) / .72)}
+.game-scrollbar::-webkit-scrollbar{width:5px}
+.game-scrollbar::-webkit-scrollbar-track{background:rgb(var(--game-edge) / .25)}
+.game-scrollbar::-webkit-scrollbar-thumb{background:rgb(var(--game-mute) / .55);border-radius:0}
+.game-scrollbar::-webkit-scrollbar-thumb:hover{background:rgb(var(--game-mute) / .8)}
+.game-prose,.dark .game-prose{color:rgb(var(--game-ink) / .9);line-height:1.7}
+.game-prose p{margin-top:.6em;margin-bottom:.6em}
+.game-prose p:first-child{margin-top:0}
+.game-prose p:last-child{margin-bottom:0}
+.game-prose strong,.dark .game-prose strong{color:rgb(var(--game-ink) / 1);font-weight:600}
+.game-prose .role-aside,.dark .game-prose .role-aside{color:rgb(var(--game-ink) / .55);font-size:.875em;line-height:1.6}
+.game-prose code,.dark .game-prose code{background:rgb(var(--game-ink) / .08);color:rgb(var(--game-ink) / .92);padding:.12em .36em;border-radius:.25rem;font-size:.8125rem;font-family:SF Mono,Fira Code,monospace}
+.game-prose pre,.dark .game-prose pre{background:rgb(var(--game-ink) / .06);border:1px solid rgb(var(--game-ink) / .1);border-radius:.5rem;padding:.75rem;overflow-x:auto;margin:.6em 0}
+.game-prose pre code{background:transparent;padding:0}
+.game-prose ul,.game-prose ol{padding-left:1.2rem;margin:.45em 0}
+.game-prose li{margin:.2em 0}
+.game-prose li::marker{color:rgb(var(--game-ink) / .5)}
+.game-prose blockquote,.dark .game-prose blockquote{border-left:2px solid rgb(var(--game-ink) / .25);padding-left:.75rem;margin:.6em 0;color:rgb(var(--game-ink) / .65)}
+.game-prose a,.dark .game-prose a{color:rgb(var(--game-ink) / .95);text-decoration:underline;text-underline-offset:2px}
+.game-prose h1,.game-prose h2,.game-prose h3,.game-prose h4,.dark .game-prose h1,.dark .game-prose h2,.dark .game-prose h3,.dark .game-prose h4{color:rgb(var(--game-ink) / .95);font-weight:600;margin-top:1em;margin-bottom:.4em;line-height:1.3}
+.game-prose h1{font-size:1.15rem}
+.game-prose h2{font-size:1.05rem}
+.game-prose h3{font-size:.98rem}
+.game-prose hr,.dark .game-prose hr{border:none;border-top:1px solid rgb(var(--game-ink) / .12);margin:.8em 0}
+.game-prose table{width:100%;border-collapse:collapse;margin:.6em 0;font-size:.8125rem}
+.game-prose th,.game-prose td{padding:.4rem .6rem;border:1px solid rgb(var(--game-ink) / .12)}
+.game-prose th{background:rgb(var(--game-ink) / .05);font-weight:600;text-align:left}
+
+/* ===== 论坛主题变量：跟随 .dark 自动切换深浅 ===== */
+.forum-page {
+  --forum-bg: #eef4f8;
+  --forum-bg-2: #e3edf4;
+  --forum-card: #ffffff;
+  --forum-card-soft: #f6fafc;
+  --forum-border: rgba(15, 23, 42, 0.14);
+  --forum-border-strong: rgba(15, 23, 42, 0.18);
+  --forum-text: #0f172a;
+  --forum-muted: #5b6b7c;
+  --forum-faint: #8896a5;
+  --forum-accent: #0e7490;
+  --forum-accent-fg: #ffffff;
+  --forum-accent-soft: rgba(14, 116, 144, 0.1);
+  --forum-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.dark .forum-page {
+  --forum-bg: #0b0d14;
+  --forum-bg-2: #090b11;
+  --forum-card: #12141d;
+  --forum-card-soft: #171a25;
+  --forum-border: rgba(255, 255, 255, 0.1);
+  --forum-border-strong: rgba(255, 255, 255, 0.18);
+  --forum-text: #e9ecf2;
+  --forum-muted: #9aa4b4;
+  --forum-faint: #6b7688;
+  --forum-accent: #7da8ff;
+  --forum-accent-fg: #0b1020;
+  --forum-accent-soft: rgba(125, 168, 255, 0.14);
+  --forum-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* 论坛卡片：统一带边框和轻阴影，浅色下也不会"消失" */
+.forum-card {
+  background: var(--forum-card);
+  border: 1px solid var(--forum-border);
+  box-shadow: var(--forum-shadow);
+}
+.forum-card:hover {
+  border-color: var(--forum-border-strong);
+}

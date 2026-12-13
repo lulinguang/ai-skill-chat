@@ -1,6 +1,7 @@
 import { executeDatabase, readDocument, writeDocument, queryDatabase } from './databaseService.js'
 import { findUserById } from './dataStore.js'
 import { EndpointSafetyError, normalizeAndValidatePublicEndpoint } from './endpointSafety.js'
+import type { GenerationOptions } from './generationOptions.js'
 
 // ===== 用户自带 API 端点 =====
 // 审核粒度 = 端点（baseUrl）：
@@ -24,6 +25,8 @@ export interface UserEndpointConfig {
   apiKeyUpdatedAt: number
   disabled?: boolean
   outputMode: 'standard' | 'extended'
+  /** 思考强度 / 温度 / 输出上限：与站方端点共用同一套取值范围，修改无需审核 */
+  generation?: GenerationOptions
   createdAt: number
   updatedAt: number
 }
@@ -80,11 +83,39 @@ export function getUserEndpointConfig(userId: string): UserEndpointConfig | null
 
 // ===== 聊天链路用：仅当没有待审核变更、当前端点已通过且未停用时返回 =====
 // 一旦用户提交新地址，pending 存在，所有 AI 调用立即回退站方端点，避免未审核地址继续被使用。
-export function getApprovedUserEndpoint(userId: string | undefined, allowExtended = false): { baseUrl: string; model: string; apiKey: string; outputMode: 'standard' | 'extended' } | null {
+export function getApprovedUserEndpoint(userId: string | undefined, allowExtended = false): { baseUrl: string; model: string; apiKey: string; outputMode: 'standard' | 'extended'; generation?: GenerationOptions } | null {
   if (!userId) return null
   const config = getUserEndpointConfig(userId)
   if (!config || config.disabled || config.pending || !config.active || !config.apiKey) return null
-  return { baseUrl: config.active.baseUrl, model: config.active.model, apiKey: config.apiKey, outputMode: allowExtended ? config.outputMode : 'standard' }
+  return {
+    baseUrl: config.active.baseUrl,
+    model: config.active.model,
+    apiKey: config.apiKey,
+    outputMode: allowExtended ? config.outputMode : 'standard',
+    ...(allowExtended && config.generation ? { generation: config.generation } : {}),
+  }
+}
+
+/**
+ * 只更新生成参数（思考强度/温度/输出上限）与输出模式：
+ * 这三项不影响端点安全性，因此不触发重新审核，改完立即生效。
+ */
+export async function updateUserEndpointGeneration(
+  userId: string,
+  input: { generation?: GenerationOptions; outputMode?: 'standard' | 'extended' },
+): Promise<{ success: true } | { error: string }> {
+  const config = getUserEndpointConfig(userId)
+  if (!config) return { error: '尚未提交端点配置' }
+  if (!config.active || config.pending || config.disabled) {
+    return { error: '端点未处于已通过状态，暂时无法调整生成参数' }
+  }
+  if (input.generation !== undefined) config.generation = input.generation
+  if (input.outputMode !== undefined) config.outputMode = input.outputMode
+  config.updatedAt = Date.now()
+  writeDocument(keyFor(userId), config)
+  const auditBaseUrl = config.active.baseUrl
+  recordUserEndpointAudit(userId, 'update', auditBaseUrl, config.apiKey, undefined, '生成参数已更新')
+  return { success: true }
 }
 
 // ===== 用户侧提交/修改 =====
@@ -209,6 +240,7 @@ export function getUserEndpointView(userId: string) {
       pending: null,
       disabled: false,
       outputMode: 'standard' as const,
+      generation: {} as GenerationOptions,
       apiKeyUpdatedAt: 0,
       createdAt: 0,
       updatedAt: 0,
@@ -229,6 +261,7 @@ export function getUserEndpointView(userId: string) {
     createdAt: config.createdAt,
     updatedAt: config.updatedAt,
     outputMode: config.outputMode,
+    generation: config.generation || {},
   }
 }
 

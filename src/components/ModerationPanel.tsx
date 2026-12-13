@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Shield, Power, X, Ban, RotateCcw, Lock, AlertTriangle, Cpu, Globe, Key, Brain } from 'lucide-react'
+import { adminLogin, getStoredAdminEmail } from '../utils/adminAuth'
 
 interface ViolationRecord {
   ip: string
@@ -30,6 +31,7 @@ interface Props {
 export function ModerationPanel({ isOpen, onClose }: Props) {
   const [state, setState] = useState<ModerationState | null>(null)
   const [password, setPassword] = useState('')
+  const [adminEmail, setAdminEmail] = useState(() => getStoredAdminEmail())
   const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem('admin-token') || '')
   const [authenticated, setAuthenticated] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -94,19 +96,18 @@ export function ModerationPanel({ isOpen, onClose }: Props) {
     }
   }, [isOpen])
 
-  const handleLogin = () => {
-    if (!password.trim()) return
-    fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: password.trim() }) })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}))
-        if (!response.ok || typeof data.token !== 'string') throw new Error(data.error || '密码错误')
-        setAdminToken(data.token)
-        sessionStorage.setItem('admin-token', data.token)
-        setPassword('')
-        return data.token as string
-      })
-      .then((token) => { fetchState(token); fetchAiConfig(token) })
-      .catch((error) => setError(error instanceof Error ? error.message : '登录失败'))
+  const handleLogin = async () => {
+    if (!password.trim() || !adminEmail.trim()) return
+    const result = await adminLogin(adminEmail, password.trim())
+    if (!result.token) {
+      setError(result.error || '登录失败')
+      return
+    }
+    setAdminToken(result.token)
+    setPassword('')
+    setError('')
+    await fetchState(result.token)
+    void fetchAiConfig(result.token)
   }
 
   const doAction = async (endpoint: string, body: Record<string, unknown>) => {
@@ -209,7 +210,14 @@ export function ModerationPanel({ isOpen, onClose }: Props) {
         {!authenticated ? (
           <div className="flex flex-col items-center gap-4 py-8">
             <Lock size={32} className="text-white/20" />
-            <p className="text-white/50 text-sm">请输入管理员密码以访问审核控制台</p>
+            <p className="text-white/50 text-sm">请输入管理员邮箱与密码以访问审核控制台</p>
+            <input
+              type="email"
+              value={adminEmail}
+              onChange={(e) => { setAdminEmail(e.target.value); setError('') }}
+              placeholder="管理员邮箱"
+              className="w-full max-w-xs bg-surface-800 border border-white/10 rounded-xl px-4 py-2.5 text-white/85 text-sm placeholder-white/20 outline-none focus:border-amber-glow/40 transition-all"
+            />
             <input
               type="password"
               value={password}
@@ -221,7 +229,7 @@ export function ModerationPanel({ isOpen, onClose }: Props) {
             {error && <p className="text-red-400/80 text-xs">{error}</p>}
             <button
               onClick={handleLogin}
-              disabled={loading || !password.trim()}
+              disabled={loading || !password.trim() || !adminEmail.trim()}
               className="px-6 py-2 rounded-xl bg-amber-glow/20 hover:bg-amber-glow/30 text-amber-soft text-sm border border-amber-glow/30 transition-all disabled:opacity-50"
             >
               {loading ? '验证中...' : '确认'}

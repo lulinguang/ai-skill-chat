@@ -9,6 +9,7 @@ dist-release/
 !.env.example
 .api-key.json
 .admin-password.json
+.admin-email.json
 .admin-token-secret
 .moderation.json
 .moderation-api-key.json
@@ -17,6 +18,9 @@ dist-release/
 *.key
 *.pem
 *.secret
+
+# Site config
+announcements.json
 
 # Runtime data and databases
 data/

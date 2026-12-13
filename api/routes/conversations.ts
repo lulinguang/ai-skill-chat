@@ -7,6 +7,7 @@ import {
   deleteUserConversation,
   type StoredMessage,
 } from '../services/dataStore.js'
+import { queueRollingSummaryRefresh } from '../services/summaryService.js'
 
 export const conversationsRouter = Router()
 
@@ -51,6 +52,12 @@ conversationsRouter.get('/conversations/:skillId', (req: Request, res: Response)
     return
   }
   const messages = getUserConversation(userId, skillId)
+  // 惰性补触发滚动摘要：
+  // 摘要原先只在「用户发下一条消息」时排队生成，导致长期无人续聊的老对话
+  // 从来没生成过摘要（线上 6 个长对话就是这种情况）。用户重新打开对话时
+  // 补触发一次，让它在用户开始打字前尽量先生成好。
+  // 内部会自行判断缺口是否超过阈值，并有去重，不会重复排队。
+  queueRollingSummaryRefresh(userId, skillId)
   res.json({ skillId, messages })
 })
 

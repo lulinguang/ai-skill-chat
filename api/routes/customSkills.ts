@@ -20,6 +20,8 @@ export interface CustomSkill {
   description: string
   icon: string
   systemPrompt: string
+  sourceLicense?: 'EPK216open' | 'EPK216use'
+  sourcePostId?: string
   personality?: string
   background?: string
   speakingStyle?: string
@@ -52,6 +54,10 @@ function writeSkills(userId: string, skills: CustomSkill[]): void {
   fs.renameSync(tmp, userPath(userId))
 }
 
+function editableFields(skill: CustomSkill): string {
+  return JSON.stringify({ name: skill.name, description: skill.description, icon: skill.icon, systemPrompt: skill.systemPrompt, personality: skill.personality, background: skill.background, speakingStyle: skill.speakingStyle, relationship: skill.relationship })
+}
+
 function isValidSkill(s: any): s is CustomSkill {
   return (
     s &&
@@ -61,6 +67,8 @@ function isValidSkill(s: any): s is CustomSkill {
     typeof s.description === 'string' && s.description.length > 0 && s.description.length <= MAX_DESC &&
     typeof s.icon === 'string' && s.icon.length <= 30 &&
     typeof s.systemPrompt === 'string' && s.systemPrompt.length > 0 && s.systemPrompt.length <= MAX_PROMPT &&
+    (!s.sourceLicense || s.sourceLicense === 'EPK216open' || s.sourceLicense === 'EPK216use') &&
+    (!s.sourcePostId || typeof s.sourcePostId === 'string' && /^[a-f0-9-]{36}$/i.test(s.sourcePostId)) &&
     (!s.personality || typeof s.personality === 'string') &&
     (!s.background || typeof s.background === 'string') &&
     (!s.speakingStyle || typeof s.speakingStyle === 'string') &&
@@ -105,6 +113,8 @@ customSkillsRouter.post('/custom-skills', async (req: Request, res: Response) =>
     res.status(400).json({ error: `角色列表无效（最多 ${MAX_SKILLS} 个）` })
     return
   }
+  const currentSkills = readCustomSkills(userId)
+  const currentById = new Map(currentSkills.map((skill) => [skill.id, skill]))
   for (const s of skills) {
     if (!isValidSkill(s)) {
       const reason = validateSkillError(s)
@@ -114,7 +124,19 @@ customSkillsRouter.post('/custom-skills', async (req: Request, res: Response) =>
     }
   }
   await withLock(`custom:${userId}`, () => {
-    writeSkills(userId, skills as CustomSkill[])
+    for (const skill of skills as CustomSkill[]) {
+      const current = currentById.get(skill.id)
+      if (current?.sourceLicense === 'EPK216use' && editableFields(current) !== editableFields(skill)) {
+        throw new Error('EPK216use 角色仅允许使用，不允许编辑')
+      }
+    }
+    const safeSkills = (skills as CustomSkill[]).map((skill) => {
+      const current = currentById.get(skill.id)
+      return current?.sourceLicense === 'EPK216use'
+        ? { ...skill, sourceLicense: current.sourceLicense, sourcePostId: current.sourcePostId }
+        : skill
+    })
+    writeSkills(userId, safeSkills)
   })
   res.json({ success: true, count: skills.length })
 })
@@ -132,7 +154,10 @@ customSkillsRouter.put('/custom-skills/:skillId', async (req: Request, res: Resp
     const skills = readCustomSkills(userId)
     const index = skills.findIndex((item) => item.id === skillId)
     if (index >= 0) {
-      skills[index] = skill
+      if (skills[index].sourceLicense === 'EPK216use' && editableFields(skills[index]) !== editableFields(skill)) {
+        throw new Error('EPK216use 角色仅允许使用，不允许编辑')
+      }
+      skills[index] = { ...skill, sourceLicense: skills[index].sourceLicense, sourcePostId: skills[index].sourcePostId }
     } else {
       if (skills.length >= MAX_SKILLS) throw new Error('角色数量已达上限')
       skills.push(skill)

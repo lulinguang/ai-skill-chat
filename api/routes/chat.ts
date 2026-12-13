@@ -4,12 +4,13 @@ import { aiService } from '../services/aiService.js'
 import { requireAdmin } from '../middleware/adminAuth.js'
 import { skillManager } from '../services/skillManager.js'
 import { conversationStore } from '../services/conversationStore.js'
-import { isIpBanned, getBanReason, checkMessage, recordViolation } from '../services/moderationService.js'
-import { extractUser } from './auth.js'
-import { getUserConversation, saveUserConversation, getMood, setMood } from '../services/dataStore.js'
+import { isIpBanned, getBanReason, checkMessage, recordViolation, MODERATION_CONTEXT_LIMIT } from '../services/moderationService.js'
+import { extractUser, requireAuth } from './auth.js'
+import { getUserConversation, saveUserConversation, getMood, setMood, appendUserMessage, appendAssistantReply } from '../services/dataStore.js'
 import { readCustomSkills } from './customSkills.js'
 import { logger } from '../services/logger.js'
-import { formatLongTermMemories, queueLongTermMemoryRefresh } from '../services/memoryService.js'
+import { formatTimeContext } from '../services/timeContext.js'
+import { formatCommitments, formatLongTermMemories, queueLongTermMemoryRefresh } from '../services/memoryService.js'
 import { formatAffinityContext, queueAffinityRefresh } from '../services/affinityService.js'
 import { appendRoleKnowledge } from '../services/rolePromptService.js'
 import { formatBwikiKnowledge } from '../services/bwikiKnowledgeService.js'
@@ -83,18 +84,18 @@ const VALID_MOODS = new Set([
 ])
 
 // 自定义角色的 systemPrompt：登录用户从云端读取，未登录用户从前端 body 传入
-function resolveSystemPrompt(skillId: string, userId?: string, customSystemPrompt?: string): string | undefined {
+// 解析角色 systemPrompt。
+// 安全约束：不允许客户端直接指定 systemPrompt（否则等于免费开放任意提示词推理），
+// 自定义角色一律按登录用户从云端读取；站方角色只认服务端注册的技能。
+function resolveSystemPrompt(skillId: string, userId?: string, _customSystemPrompt?: string): string | undefined {
   const skill = skillManager.getSkill(skillId)
   let base = skill?.systemPrompt
   if (skillId.startsWith('custom-')) {
     if (userId) {
-      // 登录用户：优先从云端读取
+      // 登录用户：只从云端读取自己保存的自定义角色
       const customs = readCustomSkills(userId)
       const found = customs.find((s) => s.id === skillId)
       base = found?.systemPrompt || base
-    } else if (customSystemPrompt) {
-      // 未登录用户：使用前端从 localStorage 传来的 systemPrompt
-      base = customSystemPrompt
     }
   }
   return base
@@ -165,6 +166,9 @@ function withMoodTags(history: ConversationHistoryMessage[], userId: string | un
 
 chatRouter.post('/chat', async (req: Request, res: Response) => {
   try {
+    // 内测制：聊天接口必须登录，否则会以站方端点 + 任意 systemPrompt 被匿名白嫖
+    if (!requireAuth(req, res)) return
+    const authUser = (req as any).user as { id: string; email: string }
     const { message, skillId, conversationId, sceneId } = req.body as ChatRequest
 
     if (!message || typeof message !== 'string') {
@@ -188,8 +192,7 @@ chatRouter.post('/chat', async (req: Request, res: Response) => {
     }
 
     const skill = skillManager.getSkill(skillId)
-    const authUser = extractUser(req)
-    const systemPromptRaw = resolveSystemPrompt(skillId, authUser?.id, (req.body as ChatRequest)?.customSystemPrompt)
+    const systemPromptRaw = resolveSystemPrompt(skillId, authUser.id, (req.body as ChatRequest)?.customSystemPrompt)
     if (!systemPromptRaw) {
       res.status(400).json({ error: '技能不存在' })
       return
@@ -202,13 +205,25 @@ chatRouter.post('/chat', async (req: Request, res: Response) => {
       return
     }
 
-    const moderationResult = await checkMessage(message)
+    // 带上最近对话上下文，避免审核模型断章取义（上下文仅用于理解语境，不作为审核对象）
+    const moderationContext = conversationId && conversationStore.exists(conversationId)
+      ? conversationStore.getHistory(conversationId)
+        .filter((item) => item.role === 'user' || item.role === 'assistant')
+        .slice(-MODERATION_CONTEXT_LIMIT)
+        .map((item) => ({
+          role: item.role as 'user' | 'assistant',
+          content: typeof item.content === 'string'
+            ? item.content
+            : item.content.map((part) => (part.type === 'text' ? part.text : '[图片]')).join(' '),
+        }))
+      : []
+    const moderationResult = await checkMessage(message, moderationContext)
     if (moderationResult.status === 'unavailable') {
       res.status(503).json({ error: moderationResult.reason })
       return
     }
     if (moderationResult.status === 'blocked') {
-      const count = recordViolation(clientIp, message, authUser?.email, moderationResult)
+      const count = recordViolation(clientIp, message, authUser.email, moderationResult)
       res.status(400).json({
         error: `消息包含违规内容，已被拦截。该IP累计违规 ${count} 次。`,
       })
@@ -216,12 +231,12 @@ chatRouter.post('/chat', async (req: Request, res: Response) => {
     }
 
     const wikiKnowledge = await formatBwikiKnowledge(skillId, message)
-    const systemPrompt = appendMoodContext(
+    const systemPrompt = formatTimeContext() + appendMoodContext(
       appendSceneDescriptionContext(
-        appendSceneContext(`${appendRoleKnowledge(systemPromptRaw, skillId, message)}${authUser ? `${formatLongTermMemories(authUser.id, skillId)}${formatAffinityContext(authUser.id, skillId)}${formatRollingSummary(authUser.id, skillId)}` : ''}`, sceneId),
+        appendSceneContext(`${appendRoleKnowledge(systemPromptRaw, skillId, message)}${formatLongTermMemories(authUser.id, skillId)}${formatAffinityContext(authUser.id, skillId)}${formatRollingSummary(authUser.id, skillId)}${formatCommitments(authUser.id, skillId)}`, sceneId),
         (req.body as ChatRequest)?.sceneDescription === true,
       ),
-      authUser?.id,
+      authUser.id,
       skillId,
     )
 
@@ -242,23 +257,22 @@ chatRouter.post('/chat', async (req: Request, res: Response) => {
         ? [{ role: stored.role, content: typeof stored.content === 'string' ? stored.content : '' }]
         : []
     ))
-    let cloud: ReturnType<typeof getUserConversation> = []
-    if (authUser) {
-      cloud = getUserConversation(authUser.id, skillId)
-      if (cloud.length > 0) {
-        rawHistory = getRollingSummaryHistory(authUser.id, skillId, cloud).map((stored) => ({
-          role: stored.role as 'user' | 'assistant',
-          content: stored.content,
-        }))
-      }
-      rawHistory.push({ role: 'user', content: message.trim() })
-      await saveUserConversation(authUser.id, skillId, [...cloud, { role: 'user', content: message.trim(), timestamp: Date.now() }], true)
+    const cloud = getUserConversation(authUser.id, skillId)
+    if (cloud.length > 0) {
+      rawHistory = getRollingSummaryHistory(authUser.id, skillId, cloud).map((stored) => ({
+        role: stored.role as 'user' | 'assistant',
+        content: stored.content,
+      }))
     }
+    rawHistory.push({ role: 'user', content: message.trim() })
+    // 原子追加，避免「读全量→整档覆盖」在并发下丢消息
+    await appendUserMessage(authUser.id, skillId, { role: 'user', content: message.trim(), timestamp: Date.now() })
+
     // 给历史 assistant 消息补回心情标记，打破"示范无标记"的学习效应
-    const history = withMoodTags(rawHistory, authUser?.id, skillId)
+    const history = withMoodTags(rawHistory, authUser.id, skillId)
 
     // 已审核通过的用户端点：仅用该端点（不再回退站方端点）；否则走站方端点
-    const userEndpoint = getApprovedUserEndpoint(authUser?.id, true)
+    const userEndpoint = getApprovedUserEndpoint(authUser.id, true)
     const rawReply = await aiService.chat(message.trim(), systemPrompt, history, wikiKnowledge, userEndpoint || undefined)
     // 从回复末尾剥离心情标记
     const { cleanContent, mood: parsedMood } = parseMoodFromReply(rawReply)
@@ -267,19 +281,18 @@ chatRouter.post('/chat', async (req: Request, res: Response) => {
     conversationStore.addMessage(convId, { role: 'assistant', content: reply, timestamp: Date.now(), mood: parsedMood || undefined })
 
     // 角色 AI 自己输出了心情标记：持久化（非流式接口不推送 SSE，下次对话会读到）
-    if (authUser) {
-      const current = getUserConversation(authUser.id, skillId)
-      const last = current[current.length - 1]
-      if (last?.role === 'user' && last.content === message.trim()) {
-        await saveUserConversation(authUser.id, skillId, [...current, { role: 'assistant', content: reply, timestamp: Date.now(), mood: parsedMood || undefined }], true)
-      }
-      if (parsedMood) {
-        await setMood(authUser.id, skillId, parsedMood.mood, parsedMood.intensity)
-      }
-      queueLongTermMemoryRefresh(authUser.id, skillId)
-      queueAffinityRefresh(authUser.id, skillId)
-      queueRollingSummaryRefresh(authUser.id, skillId)
+    await appendAssistantReply(authUser.id, skillId, message.trim(), {
+      role: 'assistant',
+      content: reply,
+      timestamp: Date.now(),
+      mood: parsedMood || undefined,
+    })
+    if (parsedMood) {
+      await setMood(authUser.id, skillId, parsedMood.mood, parsedMood.intensity)
     }
+    queueLongTermMemoryRefresh(authUser.id, skillId)
+    queueAffinityRefresh(authUser.id, skillId)
+    queueRollingSummaryRefresh(authUser.id, skillId)
 
     const response: ChatResponse = {
       reply,
@@ -295,6 +308,9 @@ chatRouter.post('/chat', async (req: Request, res: Response) => {
 
 chatRouter.post('/chat/stream', async (req: Request, res: Response) => {
   try {
+    // 内测制：流式聊天接口同样必须登录
+    if (!requireAuth(req, res)) return
+    const authUser = (req as any).user as { id: string; email: string }
     const { message, skillId, conversationId, sceneId, imageDataUrl, retry } = req.body as ChatRequest
 
     if (typeof message !== 'string' || (!message.trim() && !imageDataUrl)) {
@@ -328,8 +344,7 @@ chatRouter.post('/chat/stream', async (req: Request, res: Response) => {
     }
 
     const skill = skillManager.getSkill(skillId)
-    const authUser = extractUser(req)
-    const systemPrompt2Raw = resolveSystemPrompt(skillId, authUser?.id, (req.body as ChatRequest)?.customSystemPrompt)
+    const systemPrompt2Raw = resolveSystemPrompt(skillId, authUser.id, (req.body as ChatRequest)?.customSystemPrompt)
     if (!systemPrompt2Raw) {
       res.status(400).json({ error: '技能不存在' })
       return
@@ -342,13 +357,25 @@ chatRouter.post('/chat/stream', async (req: Request, res: Response) => {
       return
     }
 
-    const moderationResult = await checkMessage(message)
+    // 带上最近对话上下文，避免审核模型断章取义（上下文仅用于理解语境，不作为审核对象）
+    const moderationContext = conversationId && conversationStore.exists(conversationId)
+      ? conversationStore.getHistory(conversationId)
+        .filter((item) => item.role === 'user' || item.role === 'assistant')
+        .slice(-MODERATION_CONTEXT_LIMIT)
+        .map((item) => ({
+          role: item.role as 'user' | 'assistant',
+          content: typeof item.content === 'string'
+            ? item.content
+            : item.content.map((part) => (part.type === 'text' ? part.text : '[图片]')).join(' '),
+        }))
+      : []
+    const moderationResult = await checkMessage(message, moderationContext)
     if (moderationResult.status === 'unavailable') {
       res.status(503).json({ error: moderationResult.reason })
       return
     }
     if (moderationResult.status === 'blocked') {
-      const count = recordViolation(clientIp, message, authUser?.email, moderationResult)
+      const count = recordViolation(clientIp, message, authUser.email, moderationResult)
       res.status(400).json({
         error: `消息包含违规内容，已被拦截。该IP累计违规 ${count} 次。`,
       })
@@ -356,12 +383,12 @@ chatRouter.post('/chat/stream', async (req: Request, res: Response) => {
     }
 
     const wikiKnowledge = await formatBwikiKnowledge(skillId, message)
-    const systemPrompt2 = appendMoodContext(
+    const systemPrompt2 = formatTimeContext() + appendMoodContext(
       appendSceneDescriptionContext(
-        appendSceneContext(`${appendRoleKnowledge(systemPrompt2Raw, skillId, message)}${authUser ? `${formatLongTermMemories(authUser.id, skillId)}${formatAffinityContext(authUser.id, skillId)}${formatRollingSummary(authUser.id, skillId)}` : ''}\n\n【图片互动规则】用户可能会发送图片供你理解。你只能用文字回应图片内容，绝不能生成、嵌入、输出或承诺发送任何图片、图像链接、Markdown 图片语法或图片数据。`, sceneId),
+        appendSceneContext(`${appendRoleKnowledge(systemPrompt2Raw, skillId, message)}${formatLongTermMemories(authUser.id, skillId)}${formatAffinityContext(authUser.id, skillId)}${formatRollingSummary(authUser.id, skillId)}\n\n【图片互动规则】用户可能会发送图片供你理解。你只能用文字回应图片内容，绝不能生成、嵌入、输出或承诺发送任何图片、图像链接、Markdown 图片语法或图片数据。${formatCommitments(authUser.id, skillId)}`, sceneId),
         (req.body as ChatRequest)?.sceneDescription === true,
       ),
-      authUser?.id,
+      authUser.id,
       skillId,
     )
 
@@ -387,30 +414,26 @@ chatRouter.post('/chat/stream', async (req: Request, res: Response) => {
         ? [{ role: stored.role, content: typeof stored.content === 'string' ? stored.content : '' }]
         : []
     ))
-    if (authUser) {
-      const cloud = getUserConversation(authUser.id, skillId)
-      if (cloud.length > 0) {
-        history = getRollingSummaryHistory(authUser.id, skillId, cloud).map((m) => ({
-          role: m.role as 'user' | 'assistant',
-          content: m.content,
-        }))
-      }
-      const reuseCloudUserMessage = retry === true && cloud[cloud.length - 1]?.role === 'user' && cloud[cloud.length - 1]?.content === storedUserContent
-      if (!reuseCloudUserMessage) {
-        history.push({ role: 'user', content: storedUserContent })
-        const userMsg = { role: 'user', content: storedUserContent, timestamp: Date.now() }
-        await saveUserConversation(authUser.id, skillId, [...cloud, userMsg], true)
-      }
+    const cloud = getUserConversation(authUser.id, skillId)
+    if (cloud.length > 0) {
+      history = getRollingSummaryHistory(authUser.id, skillId, cloud).map((m) => ({
+        role: m.role as 'user' | 'assistant',
+        content: m.content,
+      }))
+    }
+    const reuseCloudUserMessage = retry === true && cloud[cloud.length - 1]?.role === 'user' && cloud[cloud.length - 1]?.content === storedUserContent
+    if (!reuseCloudUserMessage) {
+      history.push({ role: 'user', content: storedUserContent })
+      await appendUserMessage(authUser.id, skillId, { role: 'user', content: storedUserContent, timestamp: Date.now() })
     }
     // 给历史 assistant 消息补回心情标记，打破"示范无标记"的学习效应
-    history = withMoodTags(history, authUser?.id, skillId)
+    history = withMoodTags(history, authUser.id, skillId)
 
     // 已审核通过的用户端点：仅用该端点（不再回退站方端点）；否则走站方端点
-    const userEndpoint = getApprovedUserEndpoint(authUser?.id, true)
+    const userEndpoint = getApprovedUserEndpoint(authUser.id, true)
 
     res.setHeader('Content-Type', 'text/event-stream')
-    res.setHeader('Cache-Control', 'no-cache')
-    res.setHeader('Connection', 'keep-alive')
+    res.setHeader('Cache-Control', 'no-cache, no-transform')
     res.setHeader('X-Accel-Buffering', 'no')
     res.flushHeaders()
 
@@ -433,19 +456,15 @@ chatRouter.post('/chat/stream', async (req: Request, res: Response) => {
     }
 
     const persistAssistantReply = async (reply: string): Promise<boolean> => {
-      if (!authUser || !reply) return false
+      if (!reply) return false
       if (!looksComplete(reply)) return false
       try {
-        const current = getUserConversation(authUser.id, skillId)
-        const last = current[current.length - 1]
-        if (last && last.role === 'user' && last.content === storedUserContent) {
-          current.push({ role: 'assistant', content: reply, timestamp: Date.now(), mood: parsedMood || undefined })
-          await saveUserConversation(authUser.id, skillId, current, true)
-          return true
-        }
-        if (last && last.role === 'assistant') {
-          return false
-        }
+        return await appendAssistantReply(authUser.id, skillId, storedUserContent, {
+          role: 'assistant',
+          content: reply,
+          timestamp: Date.now(),
+          mood: parsedMood || undefined,
+        })
       } catch {}
       return false
     }
@@ -560,11 +579,11 @@ chatRouter.post('/chat/stream', async (req: Request, res: Response) => {
     res.write(`data: ${JSON.stringify({ type: 'done', conversationId: convId, tokens: estimatedTokens, saved })}\n\n`)
 
     // 角色自己输出了心情标记：持久化并推送给前端
-    if (authUser && parsedMood) {
+    if (parsedMood) {
       await setMood(authUser.id, skillId, parsedMood.mood, parsedMood.intensity)
       res.write(`data: ${JSON.stringify({ type: 'mood', mood: parsedMood.mood, intensity: parsedMood.intensity, cleanContent: finalReply })}\n\n`)
     }
-    if (authUser && saved) {
+    if (saved) {
       queueLongTermMemoryRefresh(authUser.id, skillId)
       queueAffinityRefresh(authUser.id, skillId)
       queueRollingSummaryRefresh(authUser.id, skillId)
@@ -632,8 +651,14 @@ chatRouter.get('/get-config', (_req: Request, res: Response) => {
 })
 
 chatRouter.post('/save-config', requireAdmin, (req: Request, res: Response) => {
-  const { apiKey, baseUrl, model, fallbackEndpoints } = req.body
-  if (!apiKey || typeof apiKey !== 'string' || apiKey.length > 200) {
+  const { apiKey, baseUrl, model, fallbackEndpoints, inlineSystemPrompt } = req.body
+  if (apiKey !== undefined && apiKey !== null && (typeof apiKey !== 'string' || apiKey.length > 200)) {
+    res.status(400).json({ error: 'API Key 格式无效' })
+    return
+  }
+  const existingKey = aiService.getFullConfig().apiKey
+  const effectiveKey = typeof apiKey === 'string' && apiKey.trim() ? apiKey.trim() : existingKey
+  if (!effectiveKey) {
     res.status(400).json({ error: '请提供有效的 API Key' })
     return
   }
@@ -667,10 +692,11 @@ chatRouter.post('/save-config', requireAdmin, (req: Request, res: Response) => {
     return
   }
   const result = aiService.saveAuthorizedConfig({
-    apiKey,
+    apiKey: effectiveKey,
     baseUrl: baseUrl || 'https://api.openai.com/v1',
     model: model || 'gpt-4o',
     fallbackEndpoints: fallbackEndpoints || [],
+    ...(typeof inlineSystemPrompt === 'boolean' ? { inlineSystemPrompt } : {}),
   })
   if ('error' in result) {
     res.status(403).json(result)

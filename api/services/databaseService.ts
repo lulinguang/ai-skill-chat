@@ -13,6 +13,8 @@ const backupRetention = 14
 let database: Database | null = null
 let saveTimer: NodeJS.Timeout | null = null
 let saveAttempts = 0
+// 脏标记：没有写入就不导出，避免空转把 14MB 全库写一遍
+let dirty = false
 type SqlParameter = number | string | Uint8Array | null
 
 function requireDatabase(): Database {
@@ -22,11 +24,13 @@ function requireDatabase(): Database {
 
 function saveDatabase(): boolean {
   const current = requireDatabase()
+  if (!dirty) return true
   const tmpPath = `${databasePath}.${process.pid}.${Date.now()}.tmp`
   try {
     fs.writeFileSync(tmpPath, Buffer.from(current.export()))
     fs.renameSync(tmpPath, databasePath)
     saveAttempts = 0
+    dirty = false
     return true
   } catch (error) {
     try {
@@ -37,7 +41,8 @@ function saveDatabase(): boolean {
   }
 }
 
-function scheduleSave(delay = 100): void {
+function scheduleSave(delay = 500): void {
+  dirty = true
   if (saveTimer) return
   saveTimer = setTimeout(() => {
     saveTimer = null
@@ -113,6 +118,15 @@ export async function initializeDatabase(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS user_endpoint_audits_created_idx ON user_endpoint_audits(created_at DESC);
     CREATE INDEX IF NOT EXISTS user_endpoint_audits_user_idx ON user_endpoint_audits(user_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS admin_login_audits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event TEXT NOT NULL,
+      email TEXT,
+      source_ip TEXT,
+      source TEXT,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS admin_login_audits_created_idx ON admin_login_audits(created_at DESC);
     CREATE TABLE IF NOT EXISTS forum_posts (
       id TEXT PRIMARY KEY,
       share_code TEXT UNIQUE,
@@ -120,6 +134,7 @@ export async function initializeDatabase(): Promise<void> {
       title TEXT NOT NULL,
       description TEXT NOT NULL,
       category TEXT NOT NULL DEFAULT 'character',
+      prompt_license TEXT,
       system_prompt TEXT NOT NULL,
       personality TEXT,
       background TEXT,
@@ -128,6 +143,7 @@ export async function initializeDatabase(): Promise<void> {
       status TEXT NOT NULL DEFAULT 'pending',
       reject_reason TEXT,
       like_count INTEGER NOT NULL DEFAULT 0,
+      view_count INTEGER NOT NULL DEFAULT 0,
       comment_count INTEGER NOT NULL DEFAULT 0,
       import_count INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL,
@@ -176,6 +192,16 @@ export async function initializeDatabase(): Promise<void> {
   try {
     database.run('ALTER TABLE security_events ADD COLUMN source_ip TEXT')
   } catch {}
+  try {
+    database.run('ALTER TABLE forum_posts ADD COLUMN prompt_license TEXT')
+  } catch {}
+  try {
+    database.run('ALTER TABLE forum_posts ADD COLUMN view_count INTEGER NOT NULL DEFAULT 0')
+  } catch {}
+  // metrics 聚合：每行代表一个时间桶，count 为该桶内实际请求数
+  try {
+    database.run('ALTER TABLE metrics ADD COLUMN count INTEGER NOT NULL DEFAULT 1')
+  } catch {}
   // 论坛第一版曾把 share_code 设为 NOT NULL；普通帖子不生成角色码，需兼容已有库。
   try {
     const columns = database.exec('PRAGMA table_info(forum_posts)')[0]
@@ -190,6 +216,7 @@ export async function initializeDatabase(): Promise<void> {
           title TEXT NOT NULL,
           description TEXT NOT NULL,
           category TEXT NOT NULL DEFAULT 'character',
+          prompt_license TEXT,
           system_prompt TEXT NOT NULL,
           personality TEXT,
           background TEXT,
@@ -205,7 +232,7 @@ export async function initializeDatabase(): Promise<void> {
           reviewed_at INTEGER
         );
       `)
-      database.run('INSERT INTO forum_posts SELECT id, share_code, author_id, title, description, category, system_prompt, personality, background, speaking_style, relationship, status, reject_reason, like_count, comment_count, import_count, created_at, updated_at, reviewed_at FROM forum_posts_legacy')
+      database.run('INSERT INTO forum_posts SELECT id, share_code, author_id, title, description, category, NULL, system_prompt, personality, background, speaking_style, relationship, status, reject_reason, like_count, comment_count, import_count, created_at, updated_at, reviewed_at FROM forum_posts_legacy')
       database.run('DROP TABLE forum_posts_legacy')
       database.run('CREATE INDEX IF NOT EXISTS forum_posts_status_rank_idx ON forum_posts(status, import_count DESC, like_count DESC, created_at DESC)')
     }
@@ -272,6 +299,44 @@ export function flushDatabase(): void {
     saveTimer = null
   }
   if (!saveDatabase()) scheduleSave()
+}
+
+// ===== 数据保留与空间回收 =====
+const METRICS_RETENTION_MS = 14 * 24 * 60 * 60 * 1000
+const JOBS_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
+const SECURITY_EVENTS_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
+
+export interface PruneResult {
+  metrics: number
+  jobs: number
+  securityEvents: number
+}
+
+function countRows(sql: string, params: SqlParameter[] = []): number {
+  return Number(queryDatabase<{ count: number }>(sql, params)[0]?.count || 0)
+}
+
+/** 删除过期数据（metrics / 已完成的 jobs / 旧安全事件），返回各表删除行数 */
+export function pruneOldData(): PruneResult {
+  const now = Date.now()
+  const metricsBefore = countRows('SELECT COUNT(*) AS count FROM metrics')
+  const jobsBefore = countRows("SELECT COUNT(*) AS count FROM jobs WHERE status IN ('completed', 'failed')")
+  const securityBefore = countRows('SELECT COUNT(*) AS count FROM security_events')
+  executeDatabase('DELETE FROM metrics WHERE created_at < ?', [now - METRICS_RETENTION_MS])
+  executeDatabase("DELETE FROM jobs WHERE status IN ('completed', 'failed') AND created_at < ?", [now - JOBS_RETENTION_MS])
+  executeDatabase('DELETE FROM security_events WHERE occurred_at < ?', [now - SECURITY_EVENTS_RETENTION_MS])
+  return {
+    metrics: metricsBefore - countRows('SELECT COUNT(*) AS count FROM metrics'),
+    jobs: jobsBefore - countRows("SELECT COUNT(*) AS count FROM jobs WHERE status IN ('completed', 'failed')"),
+    securityEvents: securityBefore - countRows('SELECT COUNT(*) AS count FROM security_events'),
+  }
+}
+
+/** 回收空闲页并把文件写回磁盘（sql.js 需要显式 VACUUM） */
+export function vacuumDatabase(): void {
+  requireDatabase().run('VACUUM')
+  dirty = true
+  flushDatabase()
 }
 
 export interface DatabaseBackupStatus {

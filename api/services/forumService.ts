@@ -1,7 +1,8 @@
 import crypto from 'crypto'
 import { executeDatabase, queryDatabase } from './databaseService.js'
-import { findUserById } from './dataStore.js'
+import { findUserById, findUsersByIds } from './dataStore.js'
 import { checkMessage, type ModerationResult } from './moderationService.js'
+import type { PromptLicense } from '../../shared/types.js'
 
 export type ForumPostStatus = 'pending' | 'published' | 'rejected' | 'hidden' | 'deleted'
 export type ForumPostCategory = 'character' | 'assistant' | 'story' | 'other'
@@ -12,9 +13,13 @@ export interface ForumPostSnapshot {
   shareCode?: string
   authorId: string
   authorEmail: string
+  authorNickname?: string
+  authorAvatar?: string
+  authorAvatarUrl?: string
   title: string
   description: string
   category: ForumPostCategory
+  promptLicense?: PromptLicense
   systemPrompt: string
   personality?: string
   background?: string
@@ -25,6 +30,7 @@ export interface ForumPostSnapshot {
   likeCount: number
   commentCount: number
   importCount: number
+  viewCount?: number
   liked: boolean
   createdAt: number
   updatedAt: number
@@ -73,27 +79,61 @@ function makeShareCode(): string {
   return `AI-${crypto.randomBytes(5).toString('hex').toUpperCase().slice(0, 10)}`
 }
 
-function rowToPost(row: Record<string, unknown>, liked = false): ForumPostSnapshot {
+/**
+ * 邮箱脱敏：论坛是公开页面，不能把作者完整邮箱暴露给其他用户。
+ *   alice@example.com → a***e@example.com
+ *   ab@example.com    → a***@example.com
+ *   a@example.com     → a***@example.com
+ * 只用于「对外可见」的帖子/评论视图；管理后台接口保持原样，便于审核与联系。
+ */
+export function maskEmail(email: string): string {
+  if (!email) return ''
+  const at = email.lastIndexOf('@')
+  // 非标准邮箱（如「已注销用户」这类占位文案）原样返回
+  if (at <= 0) return email
+  const local = email.slice(0, at)
+  const domain = email.slice(at)
+  if (local.length <= 2) return `${local[0]}***${domain}`
+  return `${local[0]}***${local[local.length - 1]}${domain}`
+}
+
+function rowToPost(
+  row: Record<string, unknown>,
+  liked = false,
+  includePrompt = true,
+  /** 仅管理后台传 true：审核需要能定位/联系作者，普通用户一律看脱敏邮箱 */
+  includeFullEmail = false,
+  /** 列表场景传 true：不返回完整提示词，只返回长度，减小响应体并降低被批量抓取的风险 */
+  forList = false,
+): ForumPostSnapshot {
   const authorId = String(row.authorId || row.author_id || '')
   const user = findUserById(authorId)
+  const license = row.promptLicense || row.prompt_license
+  const fullPrompt = String(row.systemPrompt || row.system_prompt || '')
   return {
     id: String(row.id),
     ...(row.shareCode || row.share_code ? { shareCode: String(row.shareCode || row.share_code) } : {}),
     authorId,
-    authorEmail: user?.email || '已注销用户',
+    authorEmail: user?.email ? (includeFullEmail ? user.email : maskEmail(user.email)) : '已注销用户',
+    authorNickname: user?.nickname || '',
+    authorAvatar: user?.avatarEmoji || '',
+    authorAvatarUrl: user?.avatarExt ? `/api/avatar/${authorId}?v=${user.avatarUpdatedAt || 0}` : '',
     title: String(row.title),
     description: String(row.description),
     category: String(row.category) as ForumPostCategory,
-    systemPrompt: String(row.systemPrompt || row.system_prompt || ''),
-    ...(row.personality ? { personality: String(row.personality) } : {}),
-    ...(row.background ? { background: String(row.background) } : {}),
-    ...(row.speakingStyle || row.speaking_style ? { speakingStyle: String(row.speakingStyle || row.speaking_style) } : {}),
-    ...(row.relationship ? { relationship: String(row.relationship) } : {}),
+    ...(row.promptLicense || row.prompt_license ? { promptLicense: String(row.promptLicense || row.prompt_license) as PromptLicense } : {}),
+    systemPrompt: forList || !(includePrompt || license !== 'EPK216use') ? '' : fullPrompt,
+    ...(forList ? { promptLength: fullPrompt.length } : {}),
+    ...(!forList && row.personality ? { personality: String(row.personality) } : {}),
+    ...(!forList && row.background ? { background: String(row.background) } : {}),
+    ...(!forList && (row.speakingStyle || row.speaking_style) ? { speakingStyle: String(row.speakingStyle || row.speaking_style) } : {}),
+    ...(!forList && row.relationship ? { relationship: String(row.relationship) } : {}),
     status: String(row.status) as ForumPostStatus,
     ...(row.rejectReason || row.reject_reason ? { rejectReason: String(row.rejectReason || row.reject_reason) } : {}),
     likeCount: Number(row.likeCount || row.like_count || 0),
     commentCount: Number(row.commentCount || row.comment_count || 0),
     importCount: Number(row.importCount || row.import_count || 0),
+    viewCount: Number(row.viewCount || row.view_count || 0),
     liked,
     createdAt: Number(row.createdAt || row.created_at),
     updatedAt: Number(row.updatedAt || row.updated_at),
@@ -103,7 +143,7 @@ function rowToPost(row: Record<string, unknown>, liked = false): ForumPostSnapsh
 
 function getPostRow(postIdOrCode: string) {
   return queryDatabase<Record<string, unknown>>(
-    'SELECT id, share_code AS shareCode, author_id AS authorId, title, description, category, system_prompt AS systemPrompt, personality, background, speaking_style AS speakingStyle, relationship, status, reject_reason AS rejectReason, like_count AS likeCount, comment_count AS commentCount, import_count AS importCount, created_at AS createdAt, updated_at AS updatedAt, reviewed_at AS reviewedAt FROM forum_posts WHERE id = ? OR share_code = ? LIMIT 1',
+    'SELECT id, share_code AS shareCode, author_id AS authorId, title, description, category, prompt_license AS promptLicense, system_prompt AS systemPrompt, personality, background, speaking_style AS speakingStyle, relationship, status, reject_reason AS rejectReason, like_count AS likeCount, view_count AS viewCount, comment_count AS commentCount, import_count AS importCount, created_at AS createdAt, updated_at AS updatedAt, reviewed_at AS reviewedAt FROM forum_posts WHERE id = ? OR share_code = ? LIMIT 1',
     [postIdOrCode, postIdOrCode],
   )[0]
 }
@@ -116,16 +156,24 @@ async function assertAllowed(text: string): Promise<ModerationResult> {
   return checkMessage(text)
 }
 
+function isCharacterCardLicenseRequired(category: ForumPostCategory): boolean {
+  return category === 'character'
+}
+
 export async function createForumPost(authorId: string, input: {
   title: string
   description: string
   category: ForumPostCategory
+  promptLicense?: PromptLicense
   systemPrompt: string
   personality?: string
   background?: string
   speakingStyle?: string
   relationship?: string
 }): Promise<{ post?: ForumPostSnapshot; error?: string }> {
+  if (isCharacterCardLicenseRequired(input.category) && input.promptLicense !== 'EPK216open' && input.promptLicense !== 'EPK216use') {
+    return { error: '新角色卡必须选择 EPK216open 或 EPK216use 协议' }
+  }
   const moderation = await assertAllowed(moderationText(input))
   if (moderation.status === 'unavailable') return { error: moderation.reason }
   if (moderation.status === 'blocked') return { error: '分享内容未通过安全审核，请修改后重试' }
@@ -140,8 +188,8 @@ export async function createForumPost(authorId: string, input: {
     const status: ForumPostStatus = isCharacterCard ? 'pending' : 'published'
     try {
       executeDatabase(
-        'INSERT INTO forum_posts (id, share_code, author_id, title, description, category, system_prompt, personality, background, speaking_style, relationship, status, like_count, comment_count, import_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, shareCode, authorId, input.title, input.description, input.category, input.systemPrompt, input.personality || null, input.background || null, input.speakingStyle || null, input.relationship || null, status, 0, 0, 0, now, now],
+        'INSERT INTO forum_posts (id, share_code, author_id, title, description, category, prompt_license, system_prompt, personality, background, speaking_style, relationship, status, like_count, comment_count, import_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [id, shareCode, authorId, input.title, input.description, input.category, input.promptLicense || null, input.systemPrompt, input.personality || null, input.background || null, input.speakingStyle || null, input.relationship || null, status, 0, 0, 0, now, now],
       )
       const row = getPostRow(id)
       return row ? { post: rowToPost(row, false) } : { error: '发帖保存失败' }
@@ -153,7 +201,15 @@ export async function createForumPost(authorId: string, input: {
   return { error: '发帖保存失败，请稍后重试' }
 }
 
-export function listForumPosts(userId: string | undefined, sort: ForumSort, query = '', category?: ForumPostCategory): ForumPostSnapshot[] {
+export function listForumPosts(
+  userId: string | undefined,
+  sort: ForumSort,
+  query = '',
+  category?: ForumPostCategory,
+  /** true = 只看角色卡；false = 排除角色卡（讨论区）；不传 = 全部 */
+  onlyCharacters?: boolean,
+  limit?: number,
+): ForumPostSnapshot[] {
   const where: string[] = ["p.status = 'published'"]
   const params: Array<string | number> = []
   const text = query.trim().slice(0, 100)
@@ -165,13 +221,18 @@ export function listForumPosts(userId: string | undefined, sort: ForumSort, quer
   if (category) {
     where.push('p.category = ?')
     params.push(category)
+  } else if (onlyCharacters === true) {
+    where.push("p.category = 'character'")
+  } else if (onlyCharacters === false) {
+    // 讨论区：角色卡有独立的角色广场，这里不再混排
+    where.push("p.category != 'character'")
   }
   let order = 'p.created_at DESC'
   if (sort === 'likes') order = 'p.like_count DESC, p.created_at DESC'
   if (sort === 'imports') order = 'p.import_count DESC, p.created_at DESC'
   if (sort === 'hot') order = '(p.like_count * 2 + p.import_count * 5 + p.comment_count) DESC, p.created_at DESC'
   const rows = queryDatabase<Record<string, unknown>>(
-    `SELECT p.id, p.share_code AS shareCode, p.author_id AS authorId, p.title, p.description, p.category, p.system_prompt AS systemPrompt, p.personality, p.background, p.speaking_style AS speakingStyle, p.relationship, p.status, p.reject_reason AS rejectReason, p.like_count AS likeCount, p.comment_count AS commentCount, p.import_count AS importCount, p.created_at AS createdAt, p.updated_at AS updatedAt, p.reviewed_at AS reviewedAt FROM forum_posts p WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${MAX_POSTS}`,
+    `SELECT p.id, p.share_code AS shareCode, p.author_id AS authorId, p.title, p.description, p.category, p.prompt_license AS promptLicense, p.system_prompt AS systemPrompt, p.personality, p.background, p.speaking_style AS speakingStyle, p.relationship, p.status, p.reject_reason AS rejectReason, p.like_count AS likeCount, view_count AS viewCount, p.comment_count AS commentCount, p.import_count AS importCount, p.created_at AS createdAt, p.updated_at AS updatedAt, p.reviewed_at AS reviewedAt FROM forum_posts p WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${Math.max(1, Math.min(limit ?? MAX_POSTS, MAX_POSTS))}`,
     params,
   )
   const likedIds = new Set<string>()
@@ -180,23 +241,29 @@ export function listForumPosts(userId: string | undefined, sort: ForumSort, quer
     const marks = ids.map(() => '?').join(',')
     queryDatabase<{ post_id: string }>(`SELECT post_id FROM forum_likes WHERE user_id = ? AND post_id IN (${marks})`, [userId, ...ids]).forEach((row) => likedIds.add(row.post_id))
   }
-  return rows.map((row) => rowToPost(row, likedIds.has(String(row.id))))
+  return rows.map((row) => rowToPost(row, likedIds.has(String(row.id)), false, false, true))
 }
 
 export function getForumPost(postIdOrCode: string, userId?: string, includeUnpublished = false): ForumPostSnapshot | null {
   const row = getPostRow(postIdOrCode)
   if (!row || (!includeUnpublished && row.status !== 'published')) return null
+  executeDatabase('UPDATE forum_posts SET view_count = view_count + 1 WHERE id = ?', [String(row.id)])
   let liked = false
   if (userId) liked = queryDatabase<{ count: number }>('SELECT COUNT(*) AS count FROM forum_likes WHERE post_id = ? AND user_id = ?', [String(row.id), userId])[0]?.count === 1
-  return rowToPost(row, liked)
+  return rowToPost(row, liked, false)
 }
 
-export function listMyForumPosts(userId: string): ForumPostSnapshot[] {
+export function listMyForumPosts(userId: string, onlyCharacters?: boolean): ForumPostSnapshot[] {
+  const where = ['author_id = ?', 'status != ?']
+  const params: Array<string | number> = [userId, 'deleted']
+  if (onlyCharacters === true) where.push("category = 'character'")
+  else if (onlyCharacters === false) where.push("category != 'character'")
   const rows = queryDatabase<Record<string, unknown>>(
-    'SELECT id, share_code AS shareCode, author_id AS authorId, title, description, category, system_prompt AS systemPrompt, personality, background, speaking_style AS speakingStyle, relationship, status, reject_reason AS rejectReason, like_count AS likeCount, comment_count AS commentCount, import_count AS importCount, created_at AS createdAt, updated_at AS updatedAt, reviewed_at AS reviewedAt FROM forum_posts WHERE author_id = ? AND status != ? ORDER BY created_at DESC LIMIT ?',
-    [userId, 'deleted', MAX_POSTS],
+    `SELECT id, share_code AS shareCode, author_id AS authorId, title, description, category, prompt_license AS promptLicense, system_prompt AS systemPrompt, personality, background, speaking_style AS speakingStyle, relationship, status, reject_reason AS rejectReason, like_count AS likeCount, view_count AS viewCount, comment_count AS commentCount, import_count AS importCount, created_at AS createdAt, updated_at AS updatedAt, reviewed_at AS reviewedAt FROM forum_posts WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT ?`,
+    [...params, MAX_POSTS],
   )
-  return rows.map((row) => rowToPost(row, false))
+  // 「我的帖子」也是列表：只回提示词长度，完整内容在详情接口取
+  return rows.map((row) => rowToPost(row, false, true, false, true))
 }
 
 export function toggleForumLike(postId: string, userId: string): { liked: boolean; count: number } | null {
@@ -219,9 +286,12 @@ export function listForumComments(postId: string): ForumCommentView[] {
     "SELECT id, post_id AS postId, author_id AS authorId, content, created_at AS createdAt, updated_at AS updatedAt FROM forum_comments WHERE post_id = ? AND status = 'published' ORDER BY created_at ASC LIMIT ?",
     [postId, MAX_COMMENTS],
   )
+  // 批量取作者信息，避免每条评论读一次用户表
+  const authorIds = [...new Set(rows.map((row) => String(row.authorId)))]
+  const users = findUsersByIds(authorIds)
   return rows.map((row) => {
-    const user = findUserById(String(row.authorId))
-    return { id: String(row.id), postId: String(row.postId), authorId: String(row.authorId), authorEmail: user?.email || '已注销用户', content: String(row.content), createdAt: Number(row.createdAt), updatedAt: Number(row.updatedAt) }
+    const user = users.get(String(row.authorId))
+    return { id: String(row.id), postId: String(row.postId), authorId: String(row.authorId), authorEmail: user?.email ? maskEmail(user.email) : '已注销用户', content: String(row.content), createdAt: Number(row.createdAt), updatedAt: Number(row.updatedAt) }
   })
 }
 
@@ -236,12 +306,13 @@ export async function addForumComment(postId: string, authorId: string, content:
   executeDatabase('INSERT INTO forum_comments (id, post_id, author_id, content, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [id, postId, authorId, content, 'published', now, now])
   executeDatabase('UPDATE forum_posts SET comment_count = comment_count + 1, updated_at = ? WHERE id = ?', [now, postId])
   const user = findUserById(authorId)
-  return { comment: { id, postId, authorId, authorEmail: user?.email || '已注销用户', content, createdAt: now, updatedAt: now } }
+  return { comment: { id, postId, authorId, authorEmail: user?.email ? maskEmail(user.email) : '已注销用户', content, createdAt: now, updatedAt: now } }
 }
 
 export function importForumPost(shareCode: string, userId: string): ForumPostSnapshot | null {
-  const post = getForumPost(shareCode)
-  if (!post || post.category !== 'character') return null
+  const row = getPostRow(shareCode)
+  if (!row || row.category !== 'character' || row.status !== 'published') return null
+  const post = rowToPost(row, false, true)
   const existing = queryDatabase<{ count: number }>('SELECT COUNT(*) AS count FROM forum_imports WHERE post_id = ? AND user_id = ?', [post.id, userId])[0]?.count === 1
   if (!existing) {
     executeDatabase('INSERT INTO forum_imports (post_id, user_id, created_at) VALUES (?, ?, ?)', [post.id, userId, Date.now()])
@@ -322,8 +393,9 @@ export function deleteForumComment(commentId: string): boolean {
 
 export function listForumAdminPosts(status?: ForumPostStatus): ForumPostSnapshot[] {
   const rows = queryDatabase<Record<string, unknown>>(
-    'SELECT id, share_code AS shareCode, author_id AS authorId, title, description, category, system_prompt AS systemPrompt, personality, background, speaking_style AS speakingStyle, relationship, status, reject_reason AS rejectReason, like_count AS likeCount, comment_count AS commentCount, import_count AS importCount, created_at AS createdAt, updated_at AS updatedAt, reviewed_at AS reviewedAt FROM forum_posts WHERE (? IS NULL OR status = ?) ORDER BY CASE WHEN status = \'pending\' THEN 0 ELSE 1 END, created_at DESC LIMIT ?',
+    'SELECT id, share_code AS shareCode, author_id AS authorId, title, description, category, prompt_license AS promptLicense, system_prompt AS systemPrompt, personality, background, speaking_style AS speakingStyle, relationship, status, reject_reason AS rejectReason, like_count AS likeCount, view_count AS viewCount, comment_count AS commentCount, import_count AS importCount, created_at AS createdAt, updated_at AS updatedAt, reviewed_at AS reviewedAt FROM forum_posts WHERE (? IS NULL OR status = ?) ORDER BY CASE WHEN status = \'pending\' THEN 0 ELSE 1 END, created_at DESC LIMIT ?',
     [status || null, status || null, MAX_POSTS],
   )
-  return rows.map((row) => rowToPost(row, false))
+  // 管理后台保留完整邮箱：审核与违规处理需要能定位到具体账号
+  return rows.map((row) => rowToPost(row, false, true, true))
 }

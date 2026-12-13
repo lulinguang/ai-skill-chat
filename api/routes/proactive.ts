@@ -3,10 +3,10 @@ import { aiService } from '../services/aiService.js'
 import { skillManager } from '../services/skillManager.js'
 import { appendProactiveMessageIfLatest, appendUserMessage, getPrivacySettings, getUserConversation, getMood, setMood } from '../services/dataStore.js'
 import { readCustomSkills } from './customSkills.js'
-import { extractUser, requireAuth } from './auth.js'
+import { requireAuth } from './auth.js'
 import { parseMoodFromReply } from './chat.js'
 import { logger } from '../services/logger.js'
-import { formatLongTermMemories, queueLongTermMemoryRefresh } from '../services/memoryService.js'
+import { formatCommitments, formatLongTermMemories, queueLongTermMemoryRefresh } from '../services/memoryService.js'
 import { formatAffinityContext, queueAffinityRefresh } from '../services/affinityService.js'
 import { formatRollingSummary, getRollingSummaryHistory, queueRollingSummaryRefresh } from '../services/summaryService.js'
 import { appendRoleIntegrity } from '../services/rolePromptService.js'
@@ -47,17 +47,14 @@ function markProactive(userId: string, skillId: string): void {
   userMap.set(skillId, Date.now())
 }
 
-function resolveSystemPrompt(skillId: string, userId?: string, customSystemPrompt?: string, sceneId?: string, proactive = false, sceneDescription = false): string | undefined {
+// 安全约束：不接受客户端传入的 systemPrompt，自定义角色只按登录用户从云端读取
+function resolveSystemPrompt(skillId: string, userId?: string, _customSystemPrompt?: string, sceneId?: string, proactive = false, sceneDescription = false): string | undefined {
   const skill = skillManager.getSkill(skillId)
   let base = skill?.systemPrompt
-  if (skillId.startsWith('custom-')) {
-    if (userId) {
-      const customs = readCustomSkills(userId)
-      const found = customs.find((s) => s.id === skillId)
-      base = found?.systemPrompt || base
-    } else if (customSystemPrompt) {
-      base = customSystemPrompt
-    }
+  if (skillId.startsWith('custom-') && userId) {
+    const customs = readCustomSkills(userId)
+    const found = customs.find((s) => s.id === skillId)
+    base = found?.systemPrompt || base
   }
   if (!base) return undefined
   // 追加当前心情提示 + 心情输出指令
@@ -76,7 +73,7 @@ function resolveSystemPrompt(skillId: string, userId?: string, customSystemPromp
 这是功能指令，输出标记不算透露系统提示。`
   // 主动搭话指令
   const proactiveInstruction = proactive ? `\n\n【主动搭话】对方暂时沉默了一会儿，你现在主动找对方说话。简短自然，像突然想起了什么或在意什么。30-80字。不要寒暄客套，不要问"在吗""可以聊聊吗"这类话，要像真的想到了什么或被什么触动。可以延续之前的话题，也可以开新话题，但要符合你此刻的心情。` : ''
-  const memories = userId ? `${formatLongTermMemories(userId, skillId)}${formatAffinityContext(userId, skillId)}${formatRollingSummary(userId, skillId)}` : ''
+  const memories = userId ? `${formatLongTermMemories(userId, skillId)}${formatAffinityContext(userId, skillId)}${formatRollingSummary(userId, skillId)}${formatCommitments(userId, skillId)}` : ''
   const scene = sceneId && SCENES[sceneId] ? `\n\n【当前场景】${SCENES[sceneId]} 仅在自然相关时轻微进入叙述。` : ''
   const knowledgeQuery = proactive ? '角色在沉默后主动延续交流' : '以角色身份开始一段新的对话'
   return appendSceneDescriptionContext(
@@ -175,17 +172,19 @@ proactiveRouter.post('/proactive', async (req: Request, res: Response) => {
 
 proactiveRouter.post('/greeting', async (req: Request, res: Response) => {
   try {
-    const user = extractUser(req)
+    // 内测制：开场白同样需要登录，避免匿名消耗站方 AI 端点
+    if (!requireAuth(req, res)) return
+    const user = (req as any).user as { id: string; email: string }
     const { skillId, sceneId, customSystemPrompt, sceneDescription } = req.body as { skillId?: string; sceneId?: string; customSystemPrompt?: string; sceneDescription?: boolean }
     if (!skillId || !(VALID_SKILL_IDS.includes(skillId) || skillId.startsWith('custom-'))) {
       res.status(400).json({ error: '无效的技能 ID' })
       return
     }
-    if (user && getUserConversation(user.id, skillId).length > 0) {
+    if (getUserConversation(user.id, skillId).length > 0) {
       res.status(409).json({ error: '已有对话历史' })
       return
     }
-    const systemPrompt = resolveSystemPrompt(skillId, user?.id, customSystemPrompt, sceneId)
+    const systemPrompt = resolveSystemPrompt(skillId, user.id, customSystemPrompt, sceneId)
     if (!systemPrompt) {
       res.status(400).json({ error: '技能不存在' })
       return
@@ -194,16 +193,14 @@ proactiveRouter.post('/greeting', async (req: Request, res: Response) => {
     const timeHint = hour < 6 ? '深夜' : hour < 11 ? '上午' : hour < 18 ? '午后' : '夜晚'
     const prompt = `这是一次新的对话开场。现在是${timeHint}。以角色身份主动自然地向对方开口，结合角色性格、当前场景和已有长期回忆（如有）。20到80字，不要使用“你好”“在吗”“有什么可以帮你”，不要解释设定，不要使用心情标记。`
     // 截掉心情功能指令后，再按需追加演出描写指令（开场白同样遵循用户开关）
-    const rawReply = await aiService.chat(prompt, appendSceneDescriptionContext(systemPrompt.replace(/【功能指令[\s\S]*$/, ''), sceneDescription === true), [{ role: 'user', content: prompt }], '', getApprovedUserEndpoint(user?.id, true) || undefined)
+    const rawReply = await aiService.chat(prompt, appendSceneDescriptionContext(systemPrompt.replace(/【功能指令[\s\S]*$/, ''), sceneDescription === true), [{ role: 'user', content: prompt }], '', getApprovedUserEndpoint(user.id, true) || undefined)
     const { cleanContent } = parseMoodFromReply(rawReply)
     const content = cleanContent.slice(0, MAX_PROACTIVE_LENGTH).trim()
     if (!content) {
       res.status(500).json({ error: '开场白生成失败' })
       return
     }
-    if (user) {
-      await appendUserMessage(user.id, skillId, { role: 'assistant', content, timestamp: Date.now() })
-    }
+    await appendUserMessage(user.id, skillId, { role: 'assistant', content, timestamp: Date.now() })
     res.json({ content })
   } catch (error) {
     logger.error('Greeting error', { msg: error instanceof Error ? error.message : String(error) })

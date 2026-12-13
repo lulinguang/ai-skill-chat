@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import { executeDatabase, queryDatabase } from './databaseService.js'
+import { isFatalDatabaseError } from './fatalErrorService.js'
 import { logger } from './logger.js'
 
 type JobHandler = (payload: Record<string, string>) => Promise<void>
@@ -33,40 +34,86 @@ export function enqueueUniqueJob(type: string, payload: Record<string, string>, 
   )
 }
 
+const WORKER_INTERVAL_NORMAL = 1_000
+const WORKER_INTERVAL_DEGRADED = 30_000
+
+// 连续查库失败计数：数据库不可用时避免每秒刷屏（曾因此 29 小时刷出 10 万条日志）
+let consecutiveDatabaseFailures = 0
+
+function rescheduleWorker(intervalMs: number): void {
+  if (!worker) return
+  clearInterval(worker)
+  worker = setInterval(() => void runNextJob(), intervalMs)
+}
+
+function noteJobWorkerSuccess(): void {
+  if (consecutiveDatabaseFailures === 0) return
+  consecutiveDatabaseFailures = 0
+  rescheduleWorker(WORKER_INTERVAL_NORMAL)
+}
+
 async function runNextJob(): Promise<void> {
   if (running) return
-  const job = queryDatabase<JobRow>(
-    "SELECT id, type, payload, attempts FROM jobs WHERE status = 'queued' AND run_after <= ? ORDER BY created_at LIMIT 1",
-    [Date.now()],
-  )[0]
-  if (!job) return
-  const handler = handlers.get(job.type)
-  if (!handler) {
-    executeDatabase("UPDATE jobs SET status = 'failed', last_error = ?, updated_at = ? WHERE id = ?", ['没有对应任务处理器', Date.now(), job.id])
-    return
-  }
-  running = true
-  executeDatabase("UPDATE jobs SET status = 'running', attempts = attempts + 1, updated_at = ? WHERE id = ?", [Date.now(), job.id])
   try {
-    const payload = JSON.parse(job.payload) as Record<string, string>
-    await handler(payload)
-    executeDatabase("UPDATE jobs SET status = 'completed', updated_at = ? WHERE id = ?", [Date.now(), job.id])
+    const job = queryDatabase<JobRow>(
+      "SELECT id, type, payload, attempts FROM jobs WHERE status = 'queued' AND run_after <= ? ORDER BY created_at LIMIT 1",
+      [Date.now()],
+    )[0]
+    if (!job) {
+      noteJobWorkerSuccess()
+      return
+    }
+    const handler = handlers.get(job.type)
+    if (!handler) {
+      executeDatabase("UPDATE jobs SET status = 'failed', last_error = ?, updated_at = ? WHERE id = ?", ['没有对应任务处理器', Date.now(), job.id])
+      noteJobWorkerSuccess()
+      return
+    }
+    running = true
+    executeDatabase("UPDATE jobs SET status = 'running', attempts = attempts + 1, updated_at = ? WHERE id = ?", [Date.now(), job.id])
+    try {
+      const payload = JSON.parse(job.payload) as Record<string, string>
+      await handler(payload)
+      executeDatabase("UPDATE jobs SET status = 'completed', updated_at = ? WHERE id = ?", [Date.now(), job.id])
+    } catch (error) {
+      const attempts = job.attempts + 1
+      const retry = attempts < 3
+      // 注意：这里若数据库本身不可用，executeDatabase 会抛到外层 catch
+      executeDatabase(
+        'UPDATE jobs SET status = ?, run_after = ?, updated_at = ?, last_error = ? WHERE id = ?',
+        [retry ? 'queued' : 'failed', Date.now() + attempts * 30_000, Date.now(), error instanceof Error ? error.message.slice(0, 300) : String(error).slice(0, 300), job.id],
+      )
+      logger.error('Background job failed', { type: job.type, attempts, msg: error instanceof Error ? error.message : String(error) })
+    } finally {
+      running = false
+    }
+    noteJobWorkerSuccess()
   } catch (error) {
-    const attempts = job.attempts + 1
-    const retry = attempts < 3
-    executeDatabase(
-      'UPDATE jobs SET status = ?, run_after = ?, updated_at = ?, last_error = ? WHERE id = ?',
-      [retry ? 'queued' : 'failed', Date.now() + attempts * 30_000, Date.now(), error instanceof Error ? error.message.slice(0, 300) : String(error).slice(0, 300), job.id],
-    )
-    logger.error('Background job failed', { type: job.type, attempts, msg: error instanceof Error ? error.message : String(error) })
-  } finally {
-    running = false
+    // 数据库引擎致命错误（WASM 实例损坏）无法在进程内恢复：
+    // 直接抛给全局处理器，由它退出进程交给 pm2 用全新实例拉起。
+    // 这样即使没有外部请求，也能在几秒内自愈。
+    if (isFatalDatabaseError(error)) throw error
+
+    // 其他情况（数据库暂时不可用等）：不让每秒一次的轮询刷爆日志，并自动降频
+    consecutiveDatabaseFailures += 1
+    if (consecutiveDatabaseFailures <= 3 || consecutiveDatabaseFailures % 60 === 0) {
+      logger.error('Job worker database access failed', {
+        msg: error instanceof Error ? error.message : String(error),
+        consecutiveFailures: consecutiveDatabaseFailures,
+      })
+    }
+    // 连续失败达到阈值就降频，减少无谓消耗，等数据库恢复后自动升回
+    if (consecutiveDatabaseFailures === 5) {
+      logger.error('Job worker degraded: 数据库连续不可用，轮询间隔降为 30s')
+      rescheduleWorker(WORKER_INTERVAL_DEGRADED)
+    }
   }
 }
 
 export function startJobWorker(): void {
   if (worker) return
-  worker = setInterval(() => void runNextJob(), 1_000)
+  consecutiveDatabaseFailures = 0
+  worker = setInterval(() => void runNextJob(), WORKER_INTERVAL_NORMAL)
   void runNextJob()
 }
 

@@ -99,33 +99,41 @@ export const ChatInput = memo(function ChatInput() {
 
   return (
     <div
-      className="flex-shrink-0 border-t border-gray-200 dark:border-white/[0.04] bg-white/80 dark:bg-surface-900/80 backdrop-blur-xl p-3 md:p-4"
-      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}
+      className="flex-shrink-0 border-t-2 border-game-line bg-game-chrome p-2 md:p-2.5"
+      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.625rem)' }}
     >
       <div className="max-w-3xl mx-auto">
+        {/* 场景 / 演出切换：游戏里是一排方角浅灰按钮 */}
         <div className="mb-2 flex items-center gap-1.5 overflow-x-auto">
-          <MapPin size={12} className="shrink-0 text-gray-400 dark:text-white/25" />
+          <MapPin size={12} className="shrink-0 text-game-faint" />
           {scenes.map((scene) => (
-            <button key={scene.id} onClick={() => setSceneId(sceneId === scene.id ? null : scene.id)} className={`shrink-0 rounded-md px-2 py-1 text-[10px] transition-colors ${sceneId === scene.id ? 'bg-amber-glow/15 text-amber-600 dark:text-amber-soft' : 'text-gray-400 hover:bg-gray-100 dark:text-white/25 dark:hover:bg-white/[0.04]'}`}>
+            <button key={scene.id} onClick={() => setSceneId(sceneId === scene.id ? null : scene.id)} className={`shrink-0 rounded-[3px] px-2 py-1 text-[10px] transition-colors ${sceneId === scene.id ? 'bg-game-self/50 text-game-ink' : 'bg-game-shell text-game-mute hover:border-game-edge border border-transparent'}`}>
               {scene.label}
             </button>
           ))}
-          {sceneId && <button onClick={() => setSceneId(null)} title="退出场景" className="p-1 text-gray-400 dark:text-white/25"><X size={11} /></button>}
-          <span className="mx-0.5 h-3.5 w-px shrink-0 bg-gray-200 dark:bg-white/10" />
+          {sceneId && <button onClick={() => setSceneId(null)} title="退出场景" className="p-1 text-game-faint hover:text-game-ink"><X size={11} /></button>}
+          <span className="mx-0.5 h-4 w-px shrink-0 bg-game-line" />
           <button
             onClick={() => setSceneDescription(!sceneDescriptionEnabled)}
             title={sceneDescriptionEnabled ? '关闭演出描写（角色动作/场景）' : '开启演出描写（角色动作/场景）'}
             aria-pressed={sceneDescriptionEnabled}
-            className={`shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] transition-colors ${sceneDescriptionEnabled ? 'bg-amber-glow/15 text-amber-600 dark:text-amber-soft' : 'text-gray-400 hover:bg-gray-100 dark:text-white/25 dark:hover:bg-white/[0.04]'}`}
+            className={`shrink-0 inline-flex items-center gap-1 rounded-[3px] px-2 py-1 text-[10px] transition-colors ${sceneDescriptionEnabled ? 'bg-game-self/50 text-game-ink' : 'bg-game-shell text-game-mute hover:border-game-edge border border-transparent'}`}
           >
             <Clapperboard size={11} />
             演出
           </button>
         </div>
-        <div className="relative flex items-end gap-2 bg-gray-100 dark:bg-surface-700/40 backdrop-blur-sm rounded-2xl border border-gray-200 dark:border-white/[0.08] focus-within:border-amber-glow/30 focus-within:shadow-[0_0_25px_rgb(var(--color-glow)_/_0.06)] transition-all duration-300 p-2">
+
+        {/* 输入栏：游戏里是「方角浅灰按钮 + 方角浅灰输入框」，无圆角、无光晕 */}
+        <div className="flex items-end gap-1.5">
           <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleImageChange} className="hidden" />
-          <button onClick={() => fileInputRef.current?.click()} disabled={isLoading} title="发送图片" className="flex-shrink-0 w-9 h-9 rounded-xl text-gray-400 hover:bg-gray-200 hover:text-amber-600 disabled:opacity-50 dark:text-white/25 dark:hover:bg-white/[0.06] dark:hover:text-amber-soft transition-colors">
-            <ImagePlus size={17} className="mx-auto" />
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isLoading}
+            title="发送图片"
+            className="flex-shrink-0 w-9 h-9 md:w-10 md:h-10 rounded-[3px] bg-game-shell border-2 border-game-line text-game-mute hover:border-game-edge hover:text-game-ink disabled:opacity-50 transition-colors"
+          >
+            <ImagePlus size={16} className="mx-auto" />
           </button>
           <textarea
             ref={textareaRef}
@@ -136,30 +144,24 @@ export const ChatInput = memo(function ChatInput() {
             placeholder={imageDataUrl ? '添加一句话（可选）...' : '输入你的消息...'}
             rows={1}
             disabled={isLoading}
-            className="flex-1 bg-transparent text-gray-800 dark:text-white/90 text-sm placeholder-gray-400 dark:placeholder-white/25 resize-none outline-none px-2 md:px-3 py-1.5 md:py-2 max-h-[100px] font-body disabled:opacity-50"
+            className="flex-1 rounded-[3px] bg-game-shell border-2 border-game-line text-game-ink text-sm placeholder-game-faint resize-none outline-none focus:border-game-edge px-2.5 py-2 max-h-[100px] font-body disabled:opacity-50"
           />
           <button
             onClick={handleSend}
             disabled={(!input.trim() && !imageDataUrl) || isLoading}
-            className="flex-shrink-0 w-9 h-9 md:w-10 md:h-10 rounded-xl bg-amber-glow/15 hover:bg-amber-glow/25 disabled:bg-gray-200 dark:disabled:bg-white/[0.03] disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center group hover:shadow-[0_0_15px_rgb(var(--color-glow)_/_0.1)]"
+            className="flex-shrink-0 w-9 h-9 md:w-10 md:h-10 rounded-[3px] bg-game-self border-2 border-game-selfEdge hover:brightness-105 disabled:bg-game-edge/40 disabled:border-game-line disabled:cursor-not-allowed transition-colors flex items-center justify-center"
           >
             {isLoading ? (
-              <Loader2 size={16} className="text-amber-glow animate-spin md:size-[18px]" />
+              <Loader2 size={16} className="text-game-ink animate-spin md:size-[18px]" />
             ) : (
-              <Send
-                size={16}
-                className={`transition-colors md:size-[17px] ${
-                  input.trim()
-                    ? 'text-amber-glow group-hover:text-amber-soft'
-                    : 'text-gray-300 dark:text-white/20'
-                }`}
-              />
+              <Send size={16} className={`md:size-[17px] ${input.trim() ? 'text-game-ink' : 'text-game-ink/35'}`} />
             )}
           </button>
         </div>
+
         {(imageDataUrl || imageError) && (
           <div className="mt-2 flex items-center gap-2">
-            {imageDataUrl && <div className="relative"><img src={imageDataUrl} alt="待发送图片" className="h-14 w-14 rounded-md object-cover border border-gray-200 dark:border-white/[0.08]" /><button onClick={() => setImageDataUrl('')} title="移除图片" className="absolute -right-1.5 -top-1.5 rounded-full bg-gray-700 p-0.5 text-white"><X size={10} /></button></div>}
+            {imageDataUrl && <div className="relative"><img src={imageDataUrl} alt="待发送图片" className="h-14 w-14 rounded-[3px] object-cover border-2 border-game-line" /><button onClick={() => setImageDataUrl('')} title="移除图片" className="absolute -right-1.5 -top-1.5 rounded-[3px] bg-game-avatar px-1 text-white text-[10px]">×</button></div>}
             {imageError && <span className="text-[11px] text-red-500">{imageError}</span>}
           </div>
         )}

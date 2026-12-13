@@ -2,11 +2,11 @@ import { useChatStore } from '../store/chatStore'
 import { getAuthToken } from '../store/authStore'
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ChatInput } from './ChatInput'
-import { WelcomeScreen } from './WelcomeScreen'
-import { AnnouncementBanner } from './AnnouncementBanner'
+import { SkillListScreen } from './SkillListScreen'
+import { Announcement, AnnouncementModal } from './AnnouncementModal'
 import { MemoryModal } from './MemoryModal'
 import { getMoodConfig } from '../utils/moodConfig'
-import { Menu, RefreshCw, AlertCircle, RotateCw, X, BookHeart, House, Loader2, AlignJustify } from 'lucide-react'
+import { Menu, RefreshCw, AlertCircle, RotateCw, X, BookHeart, House, Loader2, AlignJustify, Bell } from 'lucide-react'
 import { SharedRoomModal } from './SharedRoomModal'
 import { skillAvatars } from '../utils/skillAvatars'
 
@@ -90,8 +90,38 @@ export function ChatArea({ onMenuClick }: Props) {
   const [voiceEnabled, setVoiceEnabled] = useState(false)
   const [proactiveMessagingEnabled, setProactiveMessagingEnabled] = useState(true)
   const [fullResponse, setFullResponse] = useState(() => localStorage.getItem('full-response-enabled') === 'true')
+  // 公告：首次进入自动弹一次，之后收进右上角铃铛按钮
+  const [announcements, setAnnouncements] = useState<Announcement[]>([])
+  const [announcementsOpen, setAnnouncementsOpen] = useState(false)
   const isNearBottomRef = useRef(true)
   const prevLenRef = useRef(0)
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/announcements')
+      .then((response) => response.ok ? response.json() : [])
+      .then((data: Announcement[]) => {
+        if (cancelled || !Array.isArray(data)) return
+        const visible = data.filter((item) => item.enabled !== false)
+        setAnnouncements(visible)
+        if (!visible.length) return
+        // 只在首次（本设备从未看过公告）自动弹一次
+        let seen = false
+        try { seen = localStorage.getItem('announcements-seen') === '1' } catch { /* ignore */ }
+        if (!seen) {
+          setAnnouncementsOpen(true)
+          try { localStorage.setItem('announcements-seen', '1') } catch { /* ignore */ }
+        }
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  /** 头部副标题：未选角色时用来提示有公告 */
+  const announcementSummary = announcements.length
+    ? (announcements.length === 1 ? announcements[0].title : `${announcements.length} 条网站公告`)
+    : '选择一个角色开始对话'
+  const hasUnreadAnnouncements = announcements.length > 0 && !announcementsOpen
 
   useEffect(() => {
     let active = true
@@ -215,45 +245,77 @@ export function ChatArea({ onMenuClick }: Props) {
   return (
     <main className="flex-1 flex flex-col relative min-w-0 min-h-0">
       <header
-        className="flex-shrink-0 h-12 flex items-center px-4 md:px-6 border-b border-gray-200 dark:border-white/[0.04] bg-white/70 dark:bg-surface-900/70 backdrop-blur-xl"
+        className="flex-shrink-0 h-14 flex items-center px-4 md:px-6 border-b-2 border-game-line bg-game-chrome text-game-ink"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
+        {/* 手机端：始终保留抽屉开关（电脑端侧边栏常驻，用侧边栏自己的收起按钮） */}
         <button
           onClick={onMenuClick}
-          className="p-1.5 -ml-1 mr-2 rounded-lg hover:bg-gray-200 dark:hover:bg-white/10 transition-colors text-gray-400 hover:text-gray-600 dark:text-white/40 dark:hover:text-white/60 md:hidden"
+          title="打开侧边栏"
+          className="p-1.5 -ml-1 mr-2 rounded-[3px] hover:bg-game-edge/40 transition-colors text-game-mute hover:text-game-ink md:hidden"
         >
           <Menu size={17} />
         </button>
-        <div className="flex items-center gap-2.5">
-          <div className={`w-1.5 h-1.5 rounded-full ${activeSkill ? accentMap[activeSkill.id] || 'bg-gray-300 dark:bg-white/20' : 'bg-gray-300 dark:bg-white/20'} ${activeSkill ? 'animate-pulse' : ''}`} />
-          <span className="text-gray-500 dark:text-white/35 text-[13px] font-body truncate">
-            {activeSkill ? activeSkill.name : '选择技能'}
-          </span>
-          {currentMood && (
-            <span className="flex items-center gap-1 ml-1 px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-white/[0.04]">
-              <span
-                className={`w-1 h-1 rounded-full ${getMoodConfig(currentMood.mood).dot}`}
-                style={{ opacity: 0.4 + currentMood.intensity * 0.6 }}
-              />
-              <span className={`text-[10px] ${getMoodConfig(currentMood.mood).text}`} style={{ opacity: 0.7 + currentMood.intensity * 0.3 }}>
-                {getMoodConfig(currentMood.mood).label}
-              </span>
-            </span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          {activeSkill && skillAvatars[activeSkill.id] && (
+            <img
+              src={skillAvatars[activeSkill.id]}
+              alt=""
+              className="w-9 h-9 rounded-full object-cover flex-shrink-0 bg-game-avatar"
+            />
           )}
+          <div className="min-w-0">
+            {/* 游戏标题栏：主标题 + 下方一行次要信息 */}
+            <div className="flex items-center gap-2">
+              <span className="text-[15px] leading-tight font-semibold truncate">
+                {activeSkill ? activeSkill.name : '选择角色'}
+              </span>
+              {currentMood && (
+                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-game-panel/70 flex-shrink-0">
+                  <span
+                    className={`w-1 h-1 rounded-full ${getMoodConfig(currentMood.mood).dot}`}
+                    style={{ opacity: 0.4 + currentMood.intensity * 0.6 }}
+                  />
+                  <span className={`text-[10px] ${getMoodConfig(currentMood.mood).text}`} style={{ opacity: 0.7 + currentMood.intensity * 0.3 }}>
+                    {getMoodConfig(currentMood.mood).label}
+                  </span>
+                </span>
+              )}
+            </div>
+            {/* 未选角色时显示公告摘要，已选角色时显示角色状态 */}
+            <span className="block text-[11px] leading-tight text-game-mute truncate">
+              {activeSkill ? typingMessage : announcementSummary}
+            </span>
+          </div>
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <button
-            onClick={toggleFullResponse}
-            title={fullResponse ? '关闭整段回复' : '开启整段回复'}
-            aria-pressed={fullResponse}
-            className={`p-1.5 rounded-lg transition-colors ${fullResponse ? 'text-amber-600 bg-amber-100 dark:text-amber-soft dark:bg-amber-500/10' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-white/30 dark:hover:bg-white/[0.06] dark:hover:text-white/60'}`}
-          >
-            <AlignJustify size={16} />
-          </button>
+          {/* 公告：首次进入自动弹一次，之后收进这个按钮随时点开 */}
+          {announcements.length > 0 && (
+            <button
+              onClick={() => setAnnouncementsOpen(true)}
+              title="网站公告"
+              className="relative p-1.5 rounded-[3px] text-game-mute hover:bg-game-edge/30 hover:text-game-ink transition-colors dark:text-white/30 dark:hover:text-white/70"
+            >
+              <Bell size={16} />
+              {hasUnreadAnnouncements && (
+                <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-red-500" />
+              )}
+            </button>
+          )}
+          {activeSkill && (
+            <button
+              onClick={toggleFullResponse}
+              title={fullResponse ? '关闭整段回复' : '开启整段回复'}
+              aria-pressed={fullResponse}
+              className={`p-1.5 rounded-[3px] transition-colors ${fullResponse ? 'text-game-ink bg-game-self/45' : 'text-game-mute hover:bg-game-edge/30 hover:text-game-ink'}`}
+            >
+              <AlignJustify size={16} />
+            </button>
+          )}
           {getAuthToken() && activeSkill && (
             <>
-              <button onClick={() => setRoomOpen(true)} title="记忆房间" className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-amber-600 dark:text-white/30 dark:hover:bg-white/[0.06] dark:hover:text-amber-soft transition-colors"><House size={16} /></button>
-              <button onClick={() => setMemoryOpen(true)} title="你们之间" className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-amber-600 dark:text-white/30 dark:hover:bg-white/[0.06] dark:hover:text-amber-soft transition-colors"><BookHeart size={16} /></button>
+              <button onClick={() => setRoomOpen(true)} title="记忆房间" className="p-1.5 rounded-[3px] text-game-mute hover:bg-game-edge/30 hover:text-game-ink transition-colors"><House size={16} /></button>
+              <button onClick={() => setMemoryOpen(true)} title="你们之间" className="p-1.5 rounded-[3px] text-game-mute hover:bg-game-edge/30 hover:text-game-ink transition-colors"><BookHeart size={16} /></button>
             </>
           )}
         </div>
@@ -265,13 +327,11 @@ export function ChatArea({ onMenuClick }: Props) {
         className="flex-1 overflow-y-auto px-3 md:px-4 py-4 md:py-6"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
       >
-        <AnnouncementBanner />
-
         {canRegenerate && (
           <div className="max-w-3xl mx-auto mt-2 flex justify-start pl-4">
             <button
               onClick={regenerate}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] text-gray-400 dark:text-white/20 hover:text-gray-600 dark:hover:text-white/45 hover:bg-gray-100 dark:hover:bg-white/[0.04] transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] text-game-faint dark:text-white/20 hover:text-gray-600 dark:hover:text-white/45 hover:bg-gray-100 dark:hover:bg-white/[0.04] transition-colors"
             >
               <RefreshCw size={12} />
               <span>重新生成</span>
@@ -280,24 +340,24 @@ export function ChatArea({ onMenuClick }: Props) {
         )}
 
         {isHistoryLoading ? (
-          <div className="max-w-3xl mx-auto h-full min-h-48 flex flex-col items-center justify-center gap-3 text-gray-400 dark:text-white/35">
-            <Loader2 size={22} className="animate-spin text-amber-glow/70" />
+          <div className="max-w-3xl mx-auto h-full min-h-48 flex flex-col items-center justify-center gap-3 text-game-mute dark:text-white/35">
+            <Loader2 size={22} className="animate-spin text-game-accent" />
             <span className="text-[13px]">正在加载对话记录……</span>
           </div>
         ) : historyLoadError ? (
-          <div className="max-w-3xl mx-auto h-full min-h-48 flex flex-col items-center justify-center gap-3 text-center text-gray-500 dark:text-white/45">
-            <AlertCircle size={22} className="text-amber-glow/80" />
+          <div className="max-w-3xl mx-auto h-full min-h-48 flex flex-col items-center justify-center gap-3 text-center text-game-mute dark:text-white/45">
+            <AlertCircle size={22} className="text-game-accent" />
             <span className="text-[13px]">{historyLoadError}</span>
             <button
               onClick={() => activeSkillId && useChatStore.getState().loadCloudConversation(activeSkillId, true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] text-amber-700 dark:text-amber-soft hover:bg-amber-100 dark:hover:bg-amber-500/10 transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] text-game-ink hover:bg-game-edge/30 dark:text-amber-soft dark:hover:bg-amber-500/10 transition-colors"
             >
               <RotateCw size={12} />
               <span>重新加载</span>
             </button>
           </div>
         ) : !hasStarted ? (
-          <WelcomeScreen />
+          <SkillListScreen />
         ) : (
           <div className="max-w-3xl mx-auto space-y-3 md:space-y-4">
             <Suspense fallback={<div className="h-12" />}>
@@ -311,10 +371,10 @@ export function ChatArea({ onMenuClick }: Props) {
               return (
                 <Fragment key={msg.id}>
                   {shouldShowTimeDivider(previousMessage?.timestamp, msg.timestamp) && (
-                    <div className="flex items-center gap-3 py-1.5 text-[11px] text-gray-400 dark:text-white/25">
-                      <span className="h-px flex-1 bg-gray-200 dark:bg-white/[0.06]" />
+                    <div className="flex items-center gap-3 py-1.5 text-[11px] text-game-mute dark:text-white/25">
+                      <span className="h-px flex-1 bg-game-line/50 dark:bg-white/[0.06]" />
                       <span>{formatTimeDivider(msg.timestamp)}</span>
-                      <span className="h-px flex-1 bg-gray-200 dark:bg-white/[0.06]" />
+                      <span className="h-px flex-1 bg-game-line/50 dark:bg-white/[0.06]" />
                     </div>
                   )}
                   {visibleSegments.map((segment, segmentIndex) => {
@@ -330,6 +390,7 @@ export function ChatArea({ onMenuClick }: Props) {
                         mood={isLastSegment ? msg.mood : undefined}
                         proactive={segmentIndex === 0 ? msg.proactive : false}
                         avatar={msg.role === 'assistant' ? skillAvatars[activeSkillId] : undefined}
+                        speakerName={msg.role === 'assistant' ? activeSkill?.name : undefined}
                         skillId={msg.role === 'assistant' ? activeSkillId : undefined}
                         autoPlay={isLastMessage && isLastSegment && msg.role === 'assistant'}
                         speechContent={isLastSegment ? msg.content : undefined}
@@ -369,21 +430,36 @@ export function ChatArea({ onMenuClick }: Props) {
               </div>
             )}
             {isLoading && (!messages[messages.length - 1]?.content) && (
-              <div className="flex flex-col gap-2 px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-amber-glow/60 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <div className="w-1.5 h-1.5 bg-amber-glow/60 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <div className="w-1.5 h-1.5 bg-amber-glow/60 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                </div>
-                <span className="text-[12px] text-gray-400 dark:text-white/35">{typingMessage}</span>
-                {queuePos > 0 && (
-                  <span className="text-white/25 text-[11px]">排队中... 前方还有 {queuePos} 位</span>
+              /* 打字指示：还原游戏里的「头像 + 角色名 + 三点逐个淡入」气泡 */
+              <div className="flex justify-start animate-fade-slide-in">
+                {activeSkillId && skillAvatars[activeSkillId] && (
+                  <img
+                    src={skillAvatars[activeSkillId]}
+                    alt=""
+                    className="w-9 h-9 mt-5 mr-3 rounded-full object-cover flex-shrink-0 bg-game-avatar"
+                  />
                 )}
+                <div className="max-w-[88%] md:max-w-[80%]">
+                  <span className="block mb-1 ml-1 text-[11px] leading-none text-game-mute">
+                    {activeSkill?.name || '角色'}
+                  </span>
+                  <div className="bg-game-bubble text-game-ink rounded-msg-in px-4 py-3 game-bubble-outline inline-flex flex-col gap-1.5">                    <div className="flex items-center gap-1">
+                      <span className="game-typing-dot animate-typing-dot" style={{ animationDelay: '0ms' }} />
+                      <span className="game-typing-dot animate-typing-dot" style={{ animationDelay: '0.2s' }} />
+                      <span className="game-typing-dot animate-typing-dot" style={{ animationDelay: '0.4s' }} />
+                    </div>
+                    <span className="text-[11px] text-game-mute">
+                      {queuePos > 0 ? `排队中，前方还有 ${queuePos} 位` : typingMessage}
+                    </span>
+                  </div>
+                </div>
               </div>
             )}
           </div>
         )}
       </div>
+
+      <AnnouncementModal announcements={announcements} isOpen={announcementsOpen} onClose={() => setAnnouncementsOpen(false)} />
 
       {activeSkill && <ChatInput />}
       {activeSkill && (

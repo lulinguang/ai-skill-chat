@@ -9,6 +9,8 @@ interface CustomSkill {
   description: string
   icon: string
   systemPrompt: string
+  sourceLicense?: 'EPK216open' | 'EPK216use'
+  sourcePostId?: string
   personality?: string
   background?: string
   speakingStyle?: string
@@ -105,6 +107,7 @@ export function CustomCharacterModal({ isOpen, onClose }: Props) {
   const [saving, setSaving] = useState(false)
   const [syncError, setSyncError] = useState('')
   const [shareLoadingId, setShareLoadingId] = useState<string | null>(null)
+  const [shareLicense, setShareLicense] = useState<'EPK216open' | 'EPK216use'>('EPK216open')
   const [importCode, setImportCode] = useState('')
   const [importLoading, setImportLoading] = useState(false)
   const user = useAuthStore((s) => s.user)
@@ -212,6 +215,10 @@ export function CustomCharacterModal({ isOpen, onClose }: Props) {
   }
 
   const handleEdit = (skill: CustomSkill) => {
+    if (skill.sourceLicense === 'EPK216use') {
+      setSyncError('EPK216use 角色仅允许使用，不允许编辑或复制')
+      return
+    }
     setName(skill.name)
     setDescription(skill.description)
     setPrompt(skill.systemPrompt)
@@ -247,6 +254,10 @@ export function CustomCharacterModal({ isOpen, onClose }: Props) {
   }
 
   const handleShare = async (skill: CustomSkill) => {
+    if (skill.sourceLicense === 'EPK216use') {
+      setSyncError('EPK216use 角色仅允许使用，不允许再次分享')
+      return
+    }
     const token = getAuthToken()
     if (!token) {
       setSyncError('登录后才能分享角色')
@@ -262,6 +273,7 @@ export function CustomCharacterModal({ isOpen, onClose }: Props) {
           title: skill.name,
           description: skill.description,
           category: 'character',
+          promptLicense: shareLicense,
           systemPrompt: skill.systemPrompt,
           personality: skill.personality,
           background: skill.background,
@@ -321,6 +333,13 @@ export function CustomCharacterModal({ isOpen, onClose }: Props) {
               <div className="flex gap-2"><input value={importCode} onChange={(event) => setImportCode(event.target.value.toUpperCase())} placeholder="AI-XXXXXXXXXX" maxLength={13} className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 font-mono text-[11px] text-gray-800 outline-none focus:border-sky-400/40 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-white/75" /><button onClick={() => void handleImportCode()} disabled={importLoading || !importCode.trim()} className="rounded-lg bg-sky-500/10 px-3 py-1.5 text-[11px] text-sky-500 hover:bg-sky-500/20 disabled:opacity-40 dark:text-sky-300">{importLoading ? <Loader2 size={12} className="animate-spin" /> : '导入'}</button></div>
             </div>
           )}
+          {user && customSkills.length > 0 && (
+            <div className="rounded-xl border border-amber-glow/15 bg-amber-glow/[0.03] p-3">
+              <label className="text-[11px] text-amber-600/80 dark:text-amber-soft/70">分享角色时使用的协议</label>
+              <select value={shareLicense} onChange={(event) => setShareLicense(event.target.value as 'EPK216open' | 'EPK216use')} className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[11px] text-gray-700 outline-none dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-white/70"><option value="EPK216open">EPK216open：可编辑、复制、再分享</option><option value="EPK216use">EPK216use：仅限使用</option></select>
+              <a href={`/licenses/${shareLicense}`} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[10px] text-amber-600 hover:underline dark:text-amber-soft">查看协议全文 →</a>
+            </div>
+          )}
           {customSkills.length > 0 && (
             <div className="space-y-2">
               {customSkills.map((skill) => (
@@ -330,18 +349,19 @@ export function CustomCharacterModal({ isOpen, onClose }: Props) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-[12px] font-medium text-gray-800 dark:text-white/80 truncate">{skill.name}</p>
-                    <p className="text-[11px] text-gray-400 dark:text-white/25 truncate">{skill.description}</p>
+                    <p className="text-[11px] text-gray-400 dark:text-white/25 truncate">{skill.description}{skill.sourceLicense ? ` · ${skill.sourceLicense}` : ''}</p>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleEdit(skill)}
+                      disabled={skill.sourceLicense === 'EPK216use'}
                       className="px-2 py-1 text-[10px] text-gray-400 dark:text-white/30 hover:text-gray-600 dark:hover:text-white/60 rounded-md hover:bg-gray-200 dark:hover:bg-white/[0.06] transition-colors"
                     >
                       编辑
                     </button>
                     <button
                       onClick={() => { void handleShare(skill) }}
-                      disabled={shareLoadingId === skill.id}
+                      disabled={skill.sourceLicense === 'EPK216use' || shareLoadingId === skill.id}
                       className="inline-flex items-center gap-1 px-2 py-1 text-[10px] text-sky-500/70 dark:text-sky-300/60 hover:text-sky-600 dark:hover:text-sky-300 rounded-md hover:bg-sky-500/10 transition-colors disabled:opacity-40"
                     >
                       {shareLoadingId === skill.id ? <Loader2 size={10} className="animate-spin" /> : <Share2 size={10} />}

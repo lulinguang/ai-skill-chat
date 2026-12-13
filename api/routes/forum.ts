@@ -34,21 +34,24 @@ function validId(value: unknown): value is string {
   return typeof value === 'string' && idPattern.test(value)
 }
 
-function validatePostInput(body: any): { title: string; description: string; category: ForumPostCategory; systemPrompt: string; personality?: string; background?: string; speakingStyle?: string; relationship?: string } | { error: string } {
+function validatePostInput(body: any): { title: string; description: string; category: ForumPostCategory; promptLicense?: 'EPK216open' | 'EPK216use'; systemPrompt: string; personality?: string; background?: string; speakingStyle?: string; relationship?: string } | { error: string } {
   const title = typeof body?.title === 'string' ? body.title.trim() : ''
   const description = typeof body?.description === 'string' ? body.description.trim() : ''
   const systemPrompt = typeof body?.systemPrompt === 'string' ? body.systemPrompt.trim() : ''
   const category = body?.category
+  const promptLicense = body?.promptLicense as 'EPK216open' | 'EPK216use' | undefined
   if (!title || title.length > 80) return { error: '标题应为 1 到 80 个字符' }
   if (!description || description.length > 240) return { error: '简介应为 1 到 240 个字符' }
   if (!categories.has(category)) return { error: '帖子分类无效' }
   if (systemPrompt.length > 4000) return { error: '角色提示词不能超过 4000 个字符' }
   if (category === 'character' && !systemPrompt) return { error: '角色卡投稿必须填写 System Prompt' }
+  if (category === 'character' && promptLicense !== 'EPK216open' && promptLicense !== 'EPK216use') return { error: '请为新角色卡选择 EPK216open 或 EPK216use 协议' }
   const optional = (value: unknown, max: number) => typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined
   return {
     title,
     description,
     category,
+    ...(category === 'character' ? { promptLicense } : {}),
     systemPrompt,
     personality: optional(body?.personality, 500),
     background: optional(body?.background, 1000),
@@ -58,12 +61,16 @@ function validatePostInput(body: any): { title: string; description: string; cat
 }
 
 // 已发布帖子可公开浏览；发帖、点赞、评论和导入需要登录。
+// scope=roles 只看角色卡；scope=discussion 只看讨论帖；不传则全部。
 forumRouter.get('/forum/posts', (req: Request, res: Response) => {
   const sort = sorts.has(req.query.sort as ForumSort) ? req.query.sort as ForumSort : 'latest'
   const category = categories.has(req.query.category as ForumPostCategory) ? req.query.category as ForumPostCategory : undefined
+  const onlyCharacters = req.query.scope === 'roles' ? true : req.query.scope === 'discussion' ? false : undefined
   const user = req.headers.authorization ? (requireAuth(req, res) ? (req as any).user : null) : null
   if (res.headersSent) return
-  res.json({ posts: listForumPosts(user?.id, sort, typeof req.query.q === 'string' ? req.query.q : '', category) })
+  const limitParam = Number.parseInt(String(req.query.limit || ''), 10)
+  const limit = Number.isFinite(limitParam) && limitParam > 0 ? limitParam : undefined
+  res.json({ posts: listForumPosts(user?.id, sort, typeof req.query.q === 'string' ? req.query.q : '', category, onlyCharacters, limit) })
 })
 
 forumRouter.get('/forum/posts/:postId', (req: Request, res: Response) => {
@@ -94,7 +101,8 @@ forumRouter.post('/forum/posts', async (req: Request, res: Response) => {
 
 forumRouter.get('/forum/my-posts', (req: Request, res: Response) => {
   if (!requireAuth(req, res)) return
-  res.json({ posts: listMyForumPosts((req as any).user.id) })
+  const onlyCharacters = req.query.scope === 'roles' ? true : req.query.scope === 'discussion' ? false : undefined
+  res.json({ posts: listMyForumPosts((req as any).user.id, onlyCharacters) })
 })
 
 forumRouter.delete('/forum/posts/:postId', (req: Request, res: Response) => {
@@ -150,6 +158,8 @@ forumRouter.post('/forum/import/:shareCode', (req: Request, res: Response) => {
       description: post.description,
       icon: 'Bot',
       systemPrompt: post.systemPrompt,
+      sourceLicense: post.promptLicense,
+      sourcePostId: post.id,
       personality: post.personality,
       background: post.background,
       speakingStyle: post.speakingStyle,

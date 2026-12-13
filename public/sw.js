@@ -1,4 +1,5 @@
-const CACHE_NAME = 'aiskillchat-v7';
+// 每次发版如果希望清空用户浏览器里的旧缓存，就把版本号 +1
+const CACHE_NAME = 'aiskillchat-v10';
 
 const STATIC_ASSETS = [
   '/',
@@ -76,7 +77,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((response) => {
           const cloned = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, cloned));

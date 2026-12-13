@@ -10,8 +10,10 @@ import {
   setDisabled,
   setRejected,
   testEndpointConfig,
+  updateUserEndpointGeneration,
   upsertUserEndpoint,
 } from '../services/userEndpointService.js'
+import { sanitizeGenerationOptions, type GenerationOptions } from '../services/generationOptions.js'
 
 export const userEndpointRouter = Router()
 
@@ -56,6 +58,37 @@ userEndpointRouter.put('/user-endpoint', async (req: Request, res: Response) => 
     apiKey: apiKey === undefined ? undefined : apiKey.trim(),
     note: note === undefined ? undefined : note.trim(),
     outputMode: outputMode === undefined ? undefined : outputMode,
+  })
+  if ('error' in result) {
+    res.status(400).json(result)
+    return
+  }
+  res.json(getUserEndpointView(userId))
+})
+
+// 只调整生成参数（思考强度/温度/输出上限）与输出模式：不触发重新审核
+userEndpointRouter.put('/user-endpoint/generation', async (req: Request, res: Response) => {
+  if (!requireAuth(req, res)) return
+  const userId = (req as any).user.id
+  const { generation, outputMode } = req.body ?? {}
+
+  if (outputMode !== undefined && outputMode !== 'standard' && outputMode !== 'extended') {
+    res.status(400).json({ error: '输出模式无效' })
+    return
+  }
+  let sanitized: GenerationOptions | undefined
+  if (generation !== undefined) {
+    const parsed = sanitizeGenerationOptions(generation)
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error })
+      return
+    }
+    sanitized = parsed.value
+  }
+
+  const result = await updateUserEndpointGeneration(userId, {
+    ...(sanitized !== undefined ? { generation: sanitized } : {}),
+    ...(outputMode !== undefined ? { outputMode } : {}),
   })
   if ('error' in result) {
     res.status(400).json(result)

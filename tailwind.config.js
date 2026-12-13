@@ -12,6 +12,22 @@ export default {
         body: ['"DM Sans"', 'system-ui', 'sans-serif'],
       },
       colors: {
+        game: {
+          canvas: 'rgb(var(--game-canvas) / <alpha-value>)',
+          shell: 'rgb(var(--game-shell) / <alpha-value>)',
+          panel: 'rgb(var(--game-panel) / <alpha-value>)',
+          chrome: 'rgb(var(--game-chrome) / <alpha-value>)',
+          edge: 'rgb(var(--game-edge) / <alpha-value>)',
+          line: 'rgb(var(--game-line) / <alpha-value>)',
+          ink: 'rgb(var(--game-ink) / <alpha-value>)',
+          mute: 'rgb(var(--game-mute) / <alpha-value>)',
+          faint: 'rgb(var(--game-faint) / <alpha-value>)',
+          bubble: 'rgb(var(--game-bubble) / <alpha-value>)',
+          self: 'rgb(var(--game-self) / <alpha-value>)',
+          selfEdge: 'rgb(var(--game-self-edge) / <alpha-value>)',
+          accent: 'rgb(var(--game-accent) / <alpha-value>)',
+          avatar: 'rgb(var(--game-avatar) / <alpha-value>)',
+        },
         surface: {
           50: '#f8f7f4',
           900: '#0f0f1a',

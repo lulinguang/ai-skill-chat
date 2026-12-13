@@ -2,17 +2,16 @@ import { create } from 'zustand'
 
 type Theme = 'dark' | 'light'
 
-function getSystemTheme(): Theme {
-  if (typeof window === 'undefined') return 'dark'
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-}
-
+/**
+ * 默认浅色：游戏短信风主题本身是浅色界面，跟随系统会让大部分深色模式用户
+ * 看不到预期观感。用户手动切换后会被 localStorage 记住。
+ */
 function getStoredTheme(): Theme {
   try {
     const stored = localStorage.getItem('theme')
     if (stored === 'dark' || stored === 'light') return stored
   } catch {}
-  return getSystemTheme()
+  return 'light'
 }
 
 function applyThemeClass(theme: Theme) {
